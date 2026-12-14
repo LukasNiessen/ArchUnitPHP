@@ -13,12 +13,14 @@ final readonly class AutoloadPaths
      * @param array<string, list<string>> $psr0
      * @param list<string> $classmap
      * @param list<string> $files
+     * @param list<string> $excludeFromClassmap
      */
     private function __construct(
         public array $psr4,
         public array $psr0,
         public array $classmap,
         public array $files,
+        public array $excludeFromClassmap,
     ) {
     }
 
@@ -33,6 +35,7 @@ final readonly class AutoloadPaths
             self::prefixes($value['psr-0'] ?? [], "$key.psr-0"),
             self::paths($value['classmap'] ?? [], "$key.classmap"),
             self::paths($value['files'] ?? [], "$key.files"),
+            self::paths($value['exclude-from-classmap'] ?? [], "$key.exclude-from-classmap"),
         );
     }
 

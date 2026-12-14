@@ -7,13 +7,20 @@ Composer metadata is read as JSON. Discovery does not load the project's autoloa
 By default, the source scope comes from the manifest's `psr-4`, `psr-0`, `classmap`, and `files`
 entries. Development autoload entries are included unless the caller turns them off. An explicit
 list of project-relative roots replaces this scope. A manifest with no autoload paths uses the
-project root. Selected files with a `.php` extension are returned in project-relative path order.
+project root. Selected `.php` and `.inc` files are returned in project-relative path order.
 
 The root `vendor` and `.git` directories and a project-relative custom `config.vendor-dir` are
 excluded. Discovery skips symbolic links found during a directory walk. An explicit or configured
 source path through a symbolic link, a missing path, or a path escaping the project fails the check.
-Path identities use `/` and preserve spelling. Discovery currently handles one Composer project and
-literal autoload paths. Symbol resolution and workspace support are separate roadmap items.
+Path identities use `/` and preserve spelling. Discovery currently handles one Composer project.
+
+Composer classmap entries can use `*` in source paths. Classmap exclusions affect classmap lookups
+and do not remove files from the analysis scope. The static index consults the classmap first,
+followed by PSR-4 and PSR-0 from the longest matching prefix. It verifies candidates against their
+declarations. It preserves conflicting files and case mismatches as separate outcomes. `files`
+entries retain manifest order as metadata. Analysis never executes the listed files.
+See the [Composer autoload schema](https://getcomposer.org/doc/04-schema.md#autoload) and
+[PSR-4](https://www.php-fig.org/psr/psr-4/).
 
 ## Syntax facts
 

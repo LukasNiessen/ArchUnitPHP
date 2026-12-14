@@ -1,0 +1,13 @@
+{
+    "name": "archunitphp-fixtures/autoload",
+    "autoload": {
+        "psr-4": {"Fixture\\Psr\\": ["primary", "secondary"]},
+        "psr-0": {"Legacy\\": "legacy"},
+        "classmap": ["extras/*/lib"],
+        "exclude-from-classmap": ["/extras/First/lib/Shadow.php"],
+        "files": ["bootstrap.php"]
+    },
+    "autoload-dev": {
+        "psr-4": {"Fixture\\Spec\\": "spec"}
+    }
+}

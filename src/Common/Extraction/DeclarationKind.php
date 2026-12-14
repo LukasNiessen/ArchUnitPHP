@@ -13,4 +13,12 @@ enum DeclarationKind: string
     case Function = 'function';
     case Constant = 'constant';
     case ClassConstant = 'class-constant';
+
+    public function isType(): bool
+    {
+        return match ($this) {
+            self::ClassType, self::InterfaceType, self::TraitType, self::EnumType => true,
+            default => false,
+        };
+    }
 }

@@ -24,29 +24,47 @@ final class ProjectLocator
         $root = $this->root($location);
         $manifest = ComposerManifest::read($root . '/composer.json');
         $roots = $analysisRoots ?? $manifest->autoload->roots();
+        $classmap = $analysisRoots === null ? $manifest->autoload->classmap : [];
         if ($analysisRoots === null && $includeDev) {
             $roots = [...$roots, ...$manifest->autoloadDev->roots()];
+            $classmap = [...$classmap, ...$manifest->autoloadDev->classmap];
         }
         if ($roots === [] && $manifest->autoloadDev->roots() === []) {
             $roots = [''];
         }
 
         $excluded = ['vendor', '.git'];
-        $vendor = $this->relativeRoot($manifest->vendorDirectory);
+        $vendor = ComposerPath::normalize($manifest->vendorDirectory);
         if ($vendor !== null && $vendor !== '') {
             $excluded[] = $vendor;
         }
 
         $files = [];
         $visited = [];
-        foreach ($roots as $path) {
-            $relative = $this->relativeRoot($path);
+        foreach (array_unique($roots) as $path) {
+            $relative = ComposerPath::normalize($path);
             if ($relative === null) {
                 if ($analysisRoots !== null) {
                     throw new UserError('Analysis roots must be relative to the project without parent segments.');
                 }
 
                 throw new SourceError('A Composer source path escapes the project root.', 'composer.json');
+            }
+
+            if (str_contains($relative, '*') && in_array($path, $classmap, true)) {
+                $prefix = ComposerPath::literalPrefix($relative);
+                $this->verifyRoot($root, $prefix);
+                $candidates = [];
+                $seen = [];
+                $this->scan($root, $prefix, $excluded, $candidates, $seen);
+                $matcher = ComposerPath::treeMatcher($relative);
+                foreach ($candidates as $candidate => $absolute) {
+                    if ($matcher->matches($candidate)) {
+                        $files[$candidate] = $absolute;
+                    }
+                }
+
+                continue;
             }
 
             $this->verifyRoot($root, $relative);
@@ -89,27 +107,6 @@ final class ProjectLocator
         }
 
         throw new SourceError('No composer.json file was found in the current directory or its parents.');
-    }
-
-    private function relativeRoot(string $value): ?string
-    {
-        $path = str_replace('\\', '/', $value);
-        if (
-            str_starts_with($path, '/') || preg_match('/\A[A-Za-z]:/', $path) === 1
-            || str_contains($path, "\0") || preg_match('//u', $path) !== 1
-        ) {
-            return null;
-        }
-
-        $segments = explode('/', $path);
-        if (in_array('..', $segments, true)) {
-            return null;
-        }
-
-        return implode('/', array_filter(
-            $segments,
-            static fn (string $segment): bool => $segment !== '' && $segment !== '.',
-        ));
     }
 
     private function verifyRoot(string $root, string $relative): void
@@ -183,7 +180,9 @@ final class ProjectLocator
 
                 $this->scan($root, $relative === '' ? $name : "$relative/$name", $excluded, $files, $visited);
             }
-        } elseif (is_file($resolved) && strtolower(pathinfo($relative, PATHINFO_EXTENSION)) === 'php') {
+        } elseif (
+            is_file($resolved) && in_array(strtolower(pathinfo($relative, PATHINFO_EXTENSION)), ['php', 'inc'], true)
+        ) {
             $files[(new ProjectRelativePath($relative))->value] = $resolved;
         }
     }
