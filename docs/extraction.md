@@ -37,3 +37,16 @@ case. Composer path case mismatches are reported separately from PHP identity. M
 declarations remain ambiguous even when a runtime autoloader would prefer one path. A unique
 static declaration identifies an architecture dependency. It does not imply the application can
 load that declaration at runtime.
+
+## Includes and requires
+
+The four PHP include and require forms keep separate kinds and source lines. The extractor reads
+literal strings, concatenation of supported expressions, and the magic constants `__DIR__` and
+`__FILE__`. It does not evaluate variables or call functions. Resource wrappers stay resource
+references and are never opened.
+
+The include resolver uses an explicit project-relative working directory for `./` and `../` paths.
+For other relative literals it also needs an explicit ordered include path. It then checks those
+directories, the calling file's directory, and the working directory in order. With those settings
+unknown, the include is context-dependent. Known files outside the selected analysis scope,
+missing files, and project escapes have distinct statuses. [PHP include behavior](https://www.php.net/manual/en/function.include.php)

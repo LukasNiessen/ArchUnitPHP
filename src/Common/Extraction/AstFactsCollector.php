@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Extraction;
 
+use ArchUnitPHP\Common\Error\SourceError;
 use ArchUnitPHP\Common\Projection\ImportKind;
 use ArchUnitPHP\Common\Source\SourceLocation;
 use PhpParser\Node;
@@ -20,6 +21,9 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     /** @var list<SymbolReference> */
     private array $references = [];
+
+    /** @var list<IncludeReference> */
+    private array $includes = [];
 
     /** @var list<string|null> */
     private array $typeStack = [];
@@ -53,6 +57,8 @@ final class AstFactsCollector extends NodeVisitorAbstract
             }
         } elseif ($node instanceof Node\Attribute) {
             $this->reference($node->name, ImportKind::Attribute);
+        } elseif ($node instanceof Expr\Include_) {
+            $this->include($node);
         } else {
             $this->expressionReference($node);
         }
@@ -71,7 +77,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     public function facts(): FileFacts
     {
-        return new FileFacts($this->declarations, $this->references);
+        return new FileFacts($this->declarations, $this->references, $this->includes);
     }
 
     private function enterClassLike(Stmt\ClassLike $node): void
@@ -170,6 +176,51 @@ final class AstFactsCollector extends NodeVisitorAbstract
         ) {
             $this->reference($node->name, ImportKind::ConstantReference, SymbolKind::Constant);
         }
+    }
+
+    private function include(Expr\Include_ $node): void
+    {
+        $kind = match ($node->type) {
+            Expr\Include_::TYPE_INCLUDE => ImportKind::Include,
+            Expr\Include_::TYPE_INCLUDE_ONCE => ImportKind::IncludeOnce,
+            Expr\Include_::TYPE_REQUIRE => ImportKind::Require,
+            Expr\Include_::TYPE_REQUIRE_ONCE => ImportKind::RequireOnce,
+            default => throw new SourceError('Unknown include syntax.', $this->path),
+        };
+
+        $this->includes[] = new IncludeReference(
+            $kind,
+            $this->location($node),
+            $this->includePath($node->expr),
+            $this->sourceType(),
+        );
+    }
+
+    private function includePath(Expr $node): ?IncludePath
+    {
+        if ($node instanceof Node\Scalar\String_) {
+            return new IncludePath($node->value);
+        }
+
+        if ($node instanceof Node\Scalar\MagicConst\Dir) {
+            $directory = dirname('/' . $this->path);
+
+            return new IncludePath($directory === '/' ? '' : $directory, projectAnchored: true);
+        }
+
+        if ($node instanceof Node\Scalar\MagicConst\File) {
+            return new IncludePath('/' . $this->path, projectAnchored: true);
+        }
+
+        if ($node instanceof Expr\BinaryOp\Concat) {
+            $left = $this->includePath($node->left);
+            $right = $this->includePath($node->right);
+            if ($left !== null && $right !== null && !$right->projectAnchored) {
+                return new IncludePath($left->value . $right->value, $left->projectAnchored);
+            }
+        }
+
+        return null;
     }
 
     private function type(?Node $node): void

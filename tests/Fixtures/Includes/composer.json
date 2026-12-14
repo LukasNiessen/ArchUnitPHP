@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/includes",
+    "autoload": {"psr-4": {"IncludesFixture\\": "src"}}
+}
