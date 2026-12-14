@@ -62,3 +62,11 @@ Installed package evidence comes from Composer 2 `installed.json` and source fil
 vendor tree. A mapped namespace prefix alone never proves that an external symbol exists. The
 classifier checks actual declarations. Missing packages, generated names, and ambiguous owners
 remain unresolved. Includes of installed package files retain the package identity and file path.
+
+## Dependency graph
+
+The graph includes a self-edge for every analyzed file, including files with no dependencies.
+References that share a source file, target identity, and target kind become a single edge. The
+edge retains unique evidence ordered by kind, line, and symbol. Unresolved references remain graph
+edges with an unresolved target kind. A dependency whose identity cannot be represented as UTF-8
+fails analysis with its project-relative source location.

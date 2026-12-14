@@ -5,7 +5,8 @@ ArchUnitPHP is the planned PHP member of the
 into a dependency graph and let teams enforce architecture rules as ordinary tests.
 
 Development starts with the Composer foundation for `lukasniessen/archunitphp`. The package
-targets PHP 8.3 and newer. The dependency graph and public rules are tracked in the
+targets PHP 8.3 and newer. Static analysis builds a dependency graph from Composer projects.
+The public architecture rules are tracked in the
 [issue backlog](https://github.com/LukasNiessen/ArchUnitPHP/issues).
 
 The intended API should read like an architecture sentence:
@@ -20,8 +21,8 @@ $rule = ArchUnit::projectFiles()
 ArchAssert::passes($rule);
 ```
 
-This example shows the planned rule API. The foundation verifies Composer packaging and
-project-relative file identities.
+This example shows the planned rule API. The current analyzer discovers PHP sources, resolves
+static references, and records the graph and its evidence. [Analysis coverage](docs/extraction.md)
 
 ## Develop locally
 
