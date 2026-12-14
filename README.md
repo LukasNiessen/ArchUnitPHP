@@ -4,8 +4,8 @@ ArchUnitPHP is the planned PHP member of the
 [ArchUnitEverything](https://github.com/LukasNiessen/ArchUnitTS) family. It will turn a PHP project
 into a dependency graph and let teams enforce architecture rules as ordinary tests.
 
-The repository is currently a delivery skeleton. The public API, Composer package, supported PHP
-versions, and implementation are tracked in the
+Development starts with the Composer foundation for `lukasniessen/archunitphp`. The package
+targets PHP 8.3 and newer. The dependency graph and public rules are tracked in the
 [issue backlog](https://github.com/LukasNiessen/ArchUnitPHP/issues).
 
 The intended API should read like an architecture sentence:
@@ -20,7 +20,29 @@ $rule = ArchUnit::projectFiles()
 ArchAssert::passes($rule);
 ```
 
-This is a design target, not a released API.
+This example shows the planned rule API. The foundation verifies Composer packaging and
+project-relative file identities.
+
+## Develop locally
+
+Use PHP 8.3 through 8.6 and Composer 2.11. The developer tools use DOM, mbstring, XML and XMLWriter.
+Enable ZIP for Composer archives and the clean-install check.
+
+```bash
+composer install
+composer check
+```
+
+Use `composer format:check`, `composer analyse`, and `composer test` to run individual checks.
+To apply automated formatting fixes, run `vendor/bin/phpcbf` from the checkout. The separate
+package smoke test uses PowerShell 7.4 or newer and installs an archive into a fresh Composer
+project.
+
+```bash
+pwsh -File tests/Integration/package-smoke.ps1
+```
+
+See the [foundation decisions](docs/decisions.md) for the version policy and extraction contract.
 
 ## Direction
 

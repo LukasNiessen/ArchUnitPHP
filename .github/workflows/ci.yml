@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        php: ['8.3', '8.4', '8.5', '8.6']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:2.11.4
+          coverage: none
+          extensions: dom, mbstring, xml, xmlwriter, zip
+      - name: Install locked development dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress --no-plugins --no-scripts
+      - name: Verify the actual PHP environment
+        run: composer check-platform-reqs
+      - name: Run quality checks
+        run: composer check
+      - name: Install the package in a clean consumer
+        shell: pwsh
+        run: ./tests/Integration/package-smoke.ps1

@@ -1,0 +1,22 @@
+{
+    "name": "archunitphp-fixtures/consumer",
+    "description": "Clean consumer for the ArchUnitPHP package smoke test.",
+    "license": "MIT",
+    "require": {
+        "lukasniessen/archunitphp": "dev-foundation"
+    },
+    "repositories": {
+        "archunitphp": {
+            "type": "path",
+            "url": "../package",
+            "options": {
+                "reference": "none",
+                "symlink": false,
+                "versions": {
+                    "lukasniessen/archunitphp": "dev-foundation"
+                }
+            }
+        },
+        "packagist.org": false
+    }
+}
