@@ -30,3 +30,10 @@ source line and containing named type when available. Grouped aliases are resolv
 traversal. An unqualified namespaced function or constant reference retains both the namespaced
 candidate and the possible global fallback for the resolver. Dynamic names and runtime dispatch
 are outside this extraction step. Malformed PHP reports a technical error with the file and line.
+
+Local resolution searches the declared PHP symbol kind before considering an eligible global
+fallback. PHP type and function identities are case insensitive, while constant names preserve
+case. Composer path case mismatches are reported separately from PHP identity. Multiple analyzed
+declarations remain ambiguous even when a runtime autoloader would prefer one path. A unique
+static declaration identifies an architecture dependency. It does not imply the application can
+load that declaration at runtime.

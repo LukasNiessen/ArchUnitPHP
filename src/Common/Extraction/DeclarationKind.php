@@ -16,9 +16,16 @@ enum DeclarationKind: string
 
     public function isType(): bool
     {
+        return $this->symbolKind() === SymbolKind::Type;
+    }
+
+    public function symbolKind(): ?SymbolKind
+    {
         return match ($this) {
-            self::ClassType, self::InterfaceType, self::TraitType, self::EnumType => true,
-            default => false,
+            self::ClassType, self::InterfaceType, self::TraitType, self::EnumType => SymbolKind::Type,
+            self::Function => SymbolKind::Function,
+            self::Constant => SymbolKind::Constant,
+            self::ClassConstant => null,
         };
     }
 }
