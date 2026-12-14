@@ -38,6 +38,10 @@
   project-relative path and a message authored by the library. They can chain a low-level exception
   for debugging. Reporters use the outer message and structured context, since a cause may include
   machine-specific paths.
+- `Checkable::check(?CheckOptions $options = null)` is the framework-neutral terminal. `CheckOptions`
+  defaults to rejecting empty selections, silent logging, reusing an existing cache, and strict
+  extraction. Prefer named constructor arguments. New options can be appended with defaults without
+  changing the terminal signature or the meaning of existing arguments.
 - PHPUnit 12.5 exercises the contributor test suite. PHP_CodeSniffer 4 checks PSR-12 and offers
   `phpcbf` for automated fixes. PHPStan runs at level 10 against the declared PHP floor. The Composer
   archive is installed by a separate fixture with developer dependencies, plugins, and scripts
