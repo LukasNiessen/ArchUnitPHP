@@ -5,6 +5,7 @@
     "type": "library",
     "license": "MIT",
     "require": {
+        "nikic/php-parser": "^5.10",
         "php": "^8.3"
     },
     "require-dev": {

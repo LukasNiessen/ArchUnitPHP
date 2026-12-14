@@ -1,0 +1,229 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ArchUnitPHP\Common\Extraction;
+
+use ArchUnitPHP\Common\Projection\ImportKind;
+use ArchUnitPHP\Common\Source\SourceLocation;
+use PhpParser\Node;
+use PhpParser\Node\Expr;
+use PhpParser\Node\Name;
+use PhpParser\Node\Stmt;
+use PhpParser\NodeVisitorAbstract;
+
+/** @internal */
+final class AstFactsCollector extends NodeVisitorAbstract
+{
+    /** @var list<SymbolDeclaration> */
+    private array $declarations = [];
+
+    /** @var list<SymbolReference> */
+    private array $references = [];
+
+    /** @var list<string|null> */
+    private array $typeStack = [];
+
+    public function __construct(private readonly string $path)
+    {
+    }
+
+    public function enterNode(Node $node): null
+    {
+        if ($node instanceof Stmt\ClassLike) {
+            $this->enterClassLike($node);
+        } elseif ($node instanceof Stmt\Use_ || $node instanceof Stmt\GroupUse) {
+            $this->imports($node);
+        } elseif ($node instanceof Stmt\TraitUse) {
+            foreach ($node->traits as $trait) {
+                $this->reference($trait, ImportKind::TraitUse);
+            }
+        } elseif ($node instanceof Node\FunctionLike) {
+            $this->type($node->getReturnType());
+            if ($node instanceof Stmt\Function_ && $node->namespacedName !== null) {
+                $this->declare(DeclarationKind::Function, $node->namespacedName->toString(), $node);
+            }
+        } elseif ($node instanceof Stmt\Const_ || $node instanceof Stmt\ClassConst) {
+            $this->constants($node);
+        } elseif ($node instanceof Stmt\Property || $node instanceof Node\Param) {
+            $this->type($node->type);
+        } elseif ($node instanceof Stmt\Catch_) {
+            foreach ($node->types as $type) {
+                $this->reference($type, ImportKind::TypeReference);
+            }
+        } elseif ($node instanceof Node\Attribute) {
+            $this->reference($node->name, ImportKind::Attribute);
+        } else {
+            $this->expressionReference($node);
+        }
+
+        return null;
+    }
+
+    public function leaveNode(Node $node): null
+    {
+        if ($node instanceof Stmt\ClassLike) {
+            array_pop($this->typeStack);
+        }
+
+        return null;
+    }
+
+    public function facts(): FileFacts
+    {
+        return new FileFacts($this->declarations, $this->references);
+    }
+
+    private function enterClassLike(Stmt\ClassLike $node): void
+    {
+        $name = $node->namespacedName?->toString();
+        $this->typeStack[] = $name;
+        $declaration = match (true) {
+            $node instanceof Stmt\Interface_ => DeclarationKind::InterfaceType,
+            $node instanceof Stmt\Trait_ => DeclarationKind::TraitType,
+            $node instanceof Stmt\Enum_ => DeclarationKind::EnumType,
+            default => DeclarationKind::ClassType,
+        };
+
+        if ($name !== null) {
+            $this->declare($declaration, $name, $node);
+        }
+
+        if ($node instanceof Stmt\Class_ && $node->extends !== null) {
+            $this->reference($node->extends, ImportKind::Inheritance);
+        }
+
+        if ($node instanceof Stmt\Interface_) {
+            foreach ($node->extends as $parent) {
+                $this->reference($parent, ImportKind::Inheritance);
+            }
+        }
+
+        if ($node instanceof Stmt\Class_ || $node instanceof Stmt\Enum_) {
+            foreach ($node->implements as $interface) {
+                $this->reference($interface, ImportKind::Implementation);
+            }
+        }
+    }
+
+    private function imports(Stmt\Use_|Stmt\GroupUse $node): void
+    {
+        $prefix = $node instanceof Stmt\GroupUse ? $node->prefix->toString() . '\\' : '';
+        foreach ($node->uses as $use) {
+            $type = $use->type === Stmt\Use_::TYPE_UNKNOWN ? $node->type : $use->type;
+            [$kind, $importKind] = match ($type) {
+                Stmt\Use_::TYPE_FUNCTION => [SymbolKind::Function, ImportKind::FunctionImport],
+                Stmt\Use_::TYPE_CONSTANT => [SymbolKind::Constant, ImportKind::ConstantImport],
+                default => [SymbolKind::Type, ImportKind::ClassImport],
+            };
+
+            $this->references[] = new SymbolReference(
+                $kind,
+                $importKind,
+                $prefix . $use->name->toString(),
+                $this->location($use),
+            );
+        }
+    }
+
+    private function constants(Stmt\Const_|Stmt\ClassConst $node): void
+    {
+        if ($node instanceof Stmt\ClassConst) {
+            $this->type($node->type);
+            $owner = $this->sourceType();
+            if ($owner !== null) {
+                foreach ($node->consts as $constant) {
+                    $this->declare(
+                        DeclarationKind::ClassConstant,
+                        $owner . '::' . $constant->name->toString(),
+                        $constant,
+                    );
+                }
+            }
+        } else {
+            foreach ($node->consts as $constant) {
+                if ($constant->namespacedName !== null) {
+                    $this->declare(DeclarationKind::Constant, $constant->namespacedName->toString(), $constant);
+                }
+            }
+        }
+    }
+
+    private function expressionReference(Node $node): void
+    {
+        if ($node instanceof Expr\New_ && $node->class instanceof Name) {
+            $this->reference($node->class, ImportKind::Instantiation);
+        } elseif ($node instanceof Expr\Instanceof_ && $node->class instanceof Name) {
+            $this->reference($node->class, ImportKind::TypeReference);
+        } elseif (
+            ($node instanceof Expr\StaticCall
+                || $node instanceof Expr\StaticPropertyFetch
+                || $node instanceof Expr\ClassConstFetch)
+            && $node->class instanceof Name
+        ) {
+            $this->reference($node->class, ImportKind::StaticReference);
+        } elseif ($node instanceof Expr\FuncCall && $node->name instanceof Name) {
+            $this->reference($node->name, ImportKind::FunctionCall, SymbolKind::Function);
+        } elseif (
+            $node instanceof Expr\ConstFetch
+            && !in_array(strtolower($node->name->toString()), ['true', 'false', 'null'], true)
+        ) {
+            $this->reference($node->name, ImportKind::ConstantReference, SymbolKind::Constant);
+        }
+    }
+
+    private function type(?Node $node): void
+    {
+        if ($node instanceof Name) {
+            $this->reference($node, ImportKind::TypeReference);
+        } elseif ($node instanceof Node\NullableType) {
+            $this->type($node->type);
+        } elseif ($node instanceof Node\UnionType || $node instanceof Node\IntersectionType) {
+            foreach ($node->types as $type) {
+                $this->type($type);
+            }
+        }
+    }
+
+    private function reference(Name $node, ImportKind $importKind, SymbolKind $kind = SymbolKind::Type): void
+    {
+        if ($kind === SymbolKind::Type && $node->isSpecialClassName()) {
+            return;
+        }
+
+        $resolved = $node->getAttribute('resolvedName');
+        $namespaced = $node->getAttribute('namespacedName');
+        $name = $resolved instanceof Name ? $resolved->toString() : $node->toString();
+        $fallback = null;
+        if (!$resolved instanceof Name && $namespaced instanceof Name) {
+            $fallback = $name;
+            $name = $namespaced->toString();
+        }
+
+        $this->references[] = new SymbolReference(
+            $kind,
+            $importKind,
+            $name,
+            $this->location($node),
+            $fallback,
+            $this->sourceType(),
+        );
+    }
+
+    private function declare(DeclarationKind $kind, string $name, Node $node): void
+    {
+        $this->declarations[] = new SymbolDeclaration($kind, $name, $this->location($node));
+    }
+
+    private function sourceType(): ?string
+    {
+        return $this->typeStack[count($this->typeStack) - 1] ?? null;
+    }
+
+    private function location(Node $node): SourceLocation
+    {
+        $line = $node->getStartLine();
+
+        return new SourceLocation($this->path, $line > 0 ? $line : null);
+    }
+}

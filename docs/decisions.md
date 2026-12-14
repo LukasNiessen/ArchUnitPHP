@@ -14,11 +14,10 @@
 
 ## Static analysis boundary
 
-- Use [nikic/PHP-Parser 5](https://github.com/nikic/PHP-Parser/tree/v5.10.0) when extraction lands.
+- Extraction uses [nikic/PHP-Parser 5](https://github.com/nikic/PHP-Parser/tree/v5.10.0).
   Its syntax tree, source positions and namespace name resolution support evidence with file and
   line information. ArchUnitPHP owns dependency resolution and the public evidence model. The
-  foundation has zero third-party runtime dependencies. Add the parser as a direct runtime
-  dependency with extraction and test the syntax versions that extraction supports.
+  parser is a direct runtime dependency. Development tools stay outside the runtime dependency set.
 - Source discovery and extraction read files and Composer metadata as data. They never require the
   target autoloader, execute PHP source, invoke Composer scripts, or use runtime reflection on app
   classes. Unknown dependencies must be visible through diagnostics or explicit coverage limits.

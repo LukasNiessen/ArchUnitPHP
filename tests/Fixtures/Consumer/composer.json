@@ -16,7 +16,6 @@
                     "lukasniessen/archunitphp": "dev-foundation"
                 }
             }
-        },
-        "packagist.org": false
+        }
     }
 }

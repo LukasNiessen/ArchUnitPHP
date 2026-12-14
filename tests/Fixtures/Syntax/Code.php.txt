@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Fixture\Domain;
+
+use Vendor\{Base, Clock as WallClock, Contract, Helper, Meta, function now, const VERSION};
+
+const FEATURE_FLAG = true;
+
+#[Meta]
+final class Service extends Base implements Contract
+{
+    use Helper;
+
+    public const string REVISION = VERSION;
+
+    public function deadline((Contract&\Countable)|null $value): ?WallClock
+    {
+        now();
+        report(FEATURE_FLAG, WallClock::class);
+
+        return new WallClock();
+    }
+}
+
+interface ChildContract extends Contract
+{
+}
+
+trait LocalTrait
+{
+}
+
+enum Flag: int
+{
+    case Ready = 1;
+}
+
+function helper(): Flag
+{
+    return Flag::Ready;
+}

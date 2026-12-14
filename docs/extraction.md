@@ -14,3 +14,12 @@ excluded. Discovery skips symbolic links found during a directory walk. An expli
 source path through a symbolic link, a missing path, or a path escaping the project fails the check.
 Path identities use `/` and preserve spelling. Discovery currently handles one Composer project and
 literal autoload paths. Symbol resolution and workspace support are separate roadmap items.
+
+## Syntax facts
+
+The PHP-Parser backend reads source as text and returns library-owned facts. Named declarations
+carry their qualified name, declaration kind and location. Symbol references carry their kind,
+source line and containing named type when available. Grouped aliases are resolved during AST
+traversal. An unqualified namespaced function or constant reference retains both the namespaced
+candidate and the possible global fallback for the resolver. Dynamic names and runtime dispatch
+are outside this extraction step. Malformed PHP reports a technical error with the file and line.
