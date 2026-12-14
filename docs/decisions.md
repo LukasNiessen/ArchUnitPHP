@@ -34,6 +34,10 @@
   analysis. Rules return data-only violations, including an explicit empty-selection violation by
   default. Invalid inputs are user errors. Incomplete analysis caused by parsing, resolution or I/O
   is a technical failure. Test adapters format violations and convert them to test failures.
+- `UserError` and `TechnicalError` are separate exception families. Source errors expose an optional
+  project-relative path and a message authored by the library. They can chain a low-level exception
+  for debugging. Reporters use the outer message and structured context, since a cause may include
+  machine-specific paths.
 - PHPUnit 12.5 exercises the contributor test suite. PHP_CodeSniffer 4 checks PSR-12 and offers
   `phpcbf` for automated fixes. PHPStan runs at level 10 against the declared PHP floor. The Composer
   archive is installed by a separate fixture with developer dependencies, plugins, and scripts

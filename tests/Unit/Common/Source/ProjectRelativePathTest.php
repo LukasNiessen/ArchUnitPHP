@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Tests\Unit\Common\Source;
 
+use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Source\ProjectRelativePath;
-use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -23,7 +23,7 @@ final class ProjectRelativePathTest extends TestCase
     #[DataProvider('invalidPaths')]
     public function testRejectsInvalidFileIdentities(string $path): void
     {
-        $this->expectException(InvalidArgumentException::class);
+        $this->expectException(UserError::class);
 
         new ProjectRelativePath($path);
     }

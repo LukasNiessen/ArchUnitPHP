@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Source;
 
-use InvalidArgumentException;
+use ArchUnitPHP\Common\Error\UserError;
 
 /**
  * A lexical file identity within a project. No filesystem access is performed.
@@ -25,7 +25,7 @@ final readonly class ProjectRelativePath
             || preg_match('/^[A-Za-z]:/', $normalized) === 1
             || array_intersect(['', '.', '..'], explode('/', $normalized)) !== []
         ) {
-            throw new InvalidArgumentException('Expected a project-relative UTF-8 file path with canonical segments.');
+            throw new UserError('Expected a project-relative UTF-8 file path with canonical segments.');
         }
 
         $this->value = $normalized;
