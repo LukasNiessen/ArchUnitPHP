@@ -4,4 +4,5 @@ parameters:
     paths:
         - src
         - tests/Unit
+        - tests/Integration
         - tests/Fixtures/Consumer/smoke.php
