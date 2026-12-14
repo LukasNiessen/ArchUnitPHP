@@ -20,3 +20,10 @@ Matching defaults to the case of the source spelling, including for PHP names.
 `Pattern::regex()` accepts a PHP-delimited PCRE expression such as `~^App/Domain(?:/|$)~u`. It
 operates on the normalized value and uses the caller's anchors and flags. Malformed patterns are
 user errors. An engine error during a check is a technical failure.
+
+`Matcher::fileName()`, `folder()`, `path()`, `namespace()` and `typeName()` prepare the patterns once
+and can then match many candidates. The package uses PHP's built-in PCRE2 backend on the supported
+PHP versions. Globs become anchored expressions with quoted literals. Explicit regexes can use
+PCRE features and run under the host's PCRE resource settings. Keep regex selectors in trusted
+architecture tests. A resource limit failure stops the check instead of being treated as an
+ordinary non-match. [PHP PCRE settings](https://www.php.net/manual/en/pcre.configuration.php)
