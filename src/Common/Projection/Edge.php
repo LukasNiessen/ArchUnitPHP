@@ -58,7 +58,10 @@ final readonly class Edge
 
     public function isExternal(): bool
     {
-        return $this->targetKind === TargetKind::ComposerPackage || $this->targetKind === TargetKind::PlatformSymbol;
+        return match ($this->targetKind) {
+            TargetKind::ComposerPackage, TargetKind::PlatformSymbol, TargetKind::ExtensionSymbol => true,
+            default => false,
+        };
     }
 
     public function identity(): string

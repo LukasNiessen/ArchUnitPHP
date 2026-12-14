@@ -1,0 +1,17 @@
+{
+    "packages": [
+        {
+            "name": "example/library",
+            "install-path": "../example/library",
+            "autoload": {
+                "psr-4": {"Vendor\\Library\\": "src"},
+                "files": ["bootstrap.php"]
+            }
+        },
+        {
+            "name": "example/not-installed",
+            "install-path": "../example/not-installed",
+            "autoload": {"psr-4": {"Missing\\Package\\": "src"}}
+        }
+    ]
+}

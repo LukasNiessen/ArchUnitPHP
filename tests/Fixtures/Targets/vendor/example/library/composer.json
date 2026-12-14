@@ -1,0 +1,7 @@
+{
+    "name": "example/library",
+    "autoload": {
+        "psr-4": {"Vendor\\Library\\": "src"},
+        "files": ["bootstrap.php"]
+    }
+}

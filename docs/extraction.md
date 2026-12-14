@@ -50,3 +50,15 @@ For other relative literals it also needs an explicit ordered include path. It t
 directories, the calling file's directory, and the working directory in order. With those settings
 unknown, the include is context-dependent. Known files outside the selected analysis scope,
 missing files, and project escapes have distinct statuses. [PHP include behavior](https://www.php.net/manual/en/function.include.php)
+
+## Dependency targets
+
+The classifier keeps internal file identities, installed Composer package names, PHP runtime and
+extension names, resources, and unresolved identities distinct. An extension reference retains its
+symbol and an `ext-` identity. Platform symbols come from the extensions available to the checking
+PHP runtime. The analyzer uses their metadata and never autoloads or reflects on application types.
+
+Installed package evidence comes from Composer 2 `installed.json` and source files inside that
+vendor tree. A mapped namespace prefix alone never proves that an external symbol exists. The
+classifier checks actual declarations. Missing packages, generated names, and ambiguous owners
+remain unresolved. Includes of installed package files retain the package identity and file path.

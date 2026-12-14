@@ -17,7 +17,7 @@ final class SymbolResolver
             foreach ($facts->declarations as $declaration) {
                 $kind = $declaration->kind->symbolKind();
                 if ($kind !== null) {
-                    $this->index[self::key($kind, $declaration->name)][] = $declaration;
+                    $this->index[$kind->key($declaration->name)][] = $declaration;
                 }
             }
         }
@@ -36,9 +36,9 @@ final class SymbolResolver
 
     public function resolve(SymbolReference $reference): SymbolResolution
     {
-        $candidates = $this->index[self::key($reference->kind, $reference->name)] ?? [];
+        $candidates = $this->index[$reference->kind->key($reference->name)] ?? [];
         if ($candidates === [] && $reference->fallbackName !== null) {
-            $candidates = $this->index[self::key($reference->kind, $reference->fallbackName)] ?? [];
+            $candidates = $this->index[$reference->kind->key($reference->fallbackName)] ?? [];
         }
 
         $autoload = $reference->kind === SymbolKind::Type ? $this->autoload?->lookup($reference->name) : null;
@@ -50,10 +50,5 @@ final class SymbolResolver
         };
 
         return new SymbolResolution($reference, $status, $candidates, $autoload);
-    }
-
-    private static function key(SymbolKind $kind, string $name): string
-    {
-        return $kind->value . ':' . ($kind === SymbolKind::Constant ? $name : strtolower($name));
     }
 }

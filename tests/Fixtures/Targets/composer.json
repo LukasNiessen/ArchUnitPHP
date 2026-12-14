@@ -1,0 +1,5 @@
+{
+    "name": "archunitphp-fixtures/targets",
+    "autoload": {"psr-4": {"Fixture\\Targets\\": "src"}},
+    "require": {"example/library": "*", "example/not-installed": "*"}
+}
