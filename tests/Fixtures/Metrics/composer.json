@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/metrics",
+    "autoload": {"psr-4": {"FixtureMetrics\\": "src"}}
+}

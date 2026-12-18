@@ -36,6 +36,8 @@ final class AstFactsCollector extends NodeVisitorAbstract
     private string $namespace = '';
     /** @var list<string> */
     private array $namespaces = [];
+    /** @var list<StructureElement> */
+    private array $structure = [];
 
     public function __construct(private readonly string $path)
     {
@@ -43,6 +45,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     public function enterNode(Node $node): null
     {
+        $conditional = $this->conditionalDepth > 0;
         if (self::runtimeScope($node)) {
             $this->conditionalDepth++;
         }
@@ -60,13 +63,30 @@ final class AstFactsCollector extends NodeVisitorAbstract
             }
         } elseif ($node instanceof Node\FunctionLike) {
             $this->type($node->getReturnType());
+            $this->functionStructure($node, $conditional);
             if ($node instanceof Stmt\Function_ && $node->namespacedName !== null) {
                 $this->declare(DeclarationKind::Function, $node->namespacedName->toString(), $node);
             }
         } elseif ($node instanceof Stmt\Const_ || $node instanceof Stmt\ClassConst) {
             $this->constants($node);
-        } elseif ($node instanceof Stmt\Property || $node instanceof Node\Param) {
+        } elseif ($node instanceof Stmt\Property) {
             $this->type($node->type);
+            foreach ($node->props as $property) {
+                $this->structure[] = new StructureElement(
+                    StructureKind::Property,
+                    $this->namespace,
+                    $this->sourceType(),
+                );
+            }
+        } elseif ($node instanceof Node\Param) {
+            $this->type($node->type);
+            if ($node->isPromoted()) {
+                $this->structure[] = new StructureElement(
+                    StructureKind::Property,
+                    $this->namespace,
+                    $this->sourceType(),
+                );
+            }
         } elseif ($node instanceof Stmt\Catch_) {
             foreach ($node->types as $type) {
                 $this->reference($type, ImportKind::TypeReference);
@@ -108,6 +128,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
             $this->includes,
             $this->diagnostics,
             namespaces: $namespaces,
+            structure: $this->structure,
         );
     }
 
@@ -121,6 +142,13 @@ final class AstFactsCollector extends NodeVisitorAbstract
             $node instanceof Stmt\Enum_ => DeclarationKind::EnumType,
             default => DeclarationKind::ClassType,
         };
+
+        $this->structure[] = new StructureElement(
+            $name === null ? StructureKind::AnonymousClass : StructureKind::from($declaration->value),
+            $this->namespace,
+            $name,
+            $name !== null && $this->conditionalDepth > 0,
+        );
 
         if ($name !== null) {
             $this->declarations[] = new SymbolDeclaration(
@@ -169,6 +197,22 @@ final class AstFactsCollector extends NodeVisitorAbstract
             array_values(array_map(self::className(...), $parents)),
             array_values(array_map(self::className(...), $interfaces)),
             $this->conditionalDepth > 0,
+        );
+    }
+
+    private function functionStructure(Node\FunctionLike $node, bool $conditional): void
+    {
+        $kind = match (true) {
+            $node instanceof Stmt\Function_ => StructureKind::Function,
+            $node instanceof Stmt\ClassMethod => StructureKind::Method,
+            $node instanceof Node\PropertyHook => StructureKind::PropertyHook,
+            default => StructureKind::Closure,
+        };
+        $this->structure[] = new StructureElement(
+            $kind,
+            $this->namespace,
+            $kind === StructureKind::Function ? null : $this->sourceType(),
+            $kind === StructureKind::Function && $conditional,
         );
     }
 

@@ -1,0 +1,194 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ArchUnitPHP\Metrics;
+
+use ArchUnitPHP\Common\Error\AnalysisDiagnostic;
+use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
+use ArchUnitPHP\Common\Extraction\StructureElement;
+use ArchUnitPHP\Common\Extraction\StructureKind;
+use ArchUnitPHP\Common\Projection\NamespaceIndex;
+
+/** @internal Creates structural measurements from facts collected during the dependency traversal. */
+final readonly class MetricSubjects
+{
+    private NamespaceIndex $namespaces;
+    /** @var array<string, list<AnalysisDiagnostic>> */
+    private array $diagnostics;
+
+    public function __construct(private ProjectAnalysis $analysis)
+    {
+        $this->namespaces = new NamespaceIndex($analysis);
+        $diagnostics = [];
+        foreach ($analysis->diagnostics as $diagnostic) {
+            $diagnostics[$diagnostic->location->path][] = $diagnostic;
+        }
+        $this->diagnostics = $diagnostics;
+    }
+
+    /** @return list<MetricSubject> */
+    public function collect(MetricScope $scope): array
+    {
+        return match ($scope) {
+            MetricScope::Project => [$this->project()],
+            MetricScope::File => $this->files(),
+            MetricScope::NamespaceNode => $this->namespaces(),
+            MetricScope::Type => $this->types(),
+        };
+    }
+
+    private function project(): MetricSubject
+    {
+        $elements = [];
+        foreach ($this->analysis->factsByFile as $facts) {
+            array_push($elements, ...$facts->structure);
+        }
+
+        return $this->subject(
+            MetricScope::Project,
+            '<project>',
+            array_keys($this->analysis->factsByFile),
+            array_keys($this->namespaces->filesByLabel),
+            $elements,
+        );
+    }
+
+    /** @return list<MetricSubject> */
+    private function files(): array
+    {
+        $subjects = [];
+        foreach ($this->analysis->factsByFile as $path => $facts) {
+            $subjects[] = $this->subject(
+                MetricScope::File,
+                $path,
+                [$path],
+                $this->namespaces->labelsByFile[$path],
+                $facts->structure,
+            );
+        }
+
+        return $subjects;
+    }
+
+    /** @return list<MetricSubject> */
+    private function namespaces(): array
+    {
+        $elementsByNamespace = [];
+        foreach ($this->analysis->factsByFile as $facts) {
+            foreach ($facts->structure as $element) {
+                $elementsByNamespace[$this->namespaces->label($element->namespace)][] = $element;
+            }
+        }
+        $subjects = [];
+        foreach ($this->namespaces->filesByLabel as $label => $files) {
+            $subjects[] = $this->subject(
+                MetricScope::NamespaceNode,
+                $label,
+                $files,
+                [$label],
+                $elementsByNamespace[$label] ?? [],
+            );
+        }
+
+        return $subjects;
+    }
+
+    /** @return list<MetricSubject> */
+    private function types(): array
+    {
+        $names = [];
+        $elementsByType = [];
+        $filesByType = [];
+        $namespacesByType = [];
+        foreach ($this->analysis->factsByFile as $path => $facts) {
+            foreach ($facts->structure as $element) {
+                if ($element->ownerType === null) {
+                    continue;
+                }
+                $key = strtolower($element->ownerType);
+                $names[$key] ??= $element->ownerType;
+                $elementsByType[$key][] = $element;
+                $filesByType[$key][$path] = true;
+                $namespacesByType[$key][$this->namespaces->label($element->namespace)] = true;
+            }
+        }
+        $subjects = [];
+        foreach ($names as $key => $name) {
+            $subjects[] = $this->subject(
+                MetricScope::Type,
+                $name,
+                array_keys($filesByType[$key]),
+                array_keys($namespacesByType[$key]),
+                $elementsByType[$key],
+            );
+        }
+        usort($subjects, static fn (MetricSubject $a, MetricSubject $b): int => strcmp($a->name, $b->name));
+
+        return $subjects;
+    }
+
+    /**
+     * @param list<string> $files
+     * @param list<string> $namespaces
+     * @param list<StructureElement> $elements
+     */
+    private function subject(
+        MetricScope $scope,
+        string $name,
+        array $files,
+        array $namespaces,
+        array $elements,
+    ): MetricSubject {
+        sort($files, SORT_STRING);
+        sort($namespaces, SORT_STRING);
+        $counts = self::counts($files, $namespaces, $elements);
+        $reason = $scope === MetricScope::Type && $counts[StructuralMetric::NamedTypeCount->value] !== 1
+            ? 'The named type has ambiguous or duplicate declarations.' : null;
+        $diagnostics = [];
+        foreach ($files as $file) {
+            array_push($diagnostics, ...($this->diagnostics[$file] ?? []));
+        }
+
+        return new MetricSubject($scope, $name, $files, $namespaces, $counts, $diagnostics, $reason);
+    }
+
+    /**
+     * @param list<string> $files
+     * @param list<string> $namespaces
+     * @param list<StructureElement> $elements
+     * @return array<string, int>
+     */
+    private static function counts(array $files, array $namespaces, array $elements): array
+    {
+        $keys = array_map(static fn (StructuralMetric $metric): string => $metric->value, StructuralMetric::cases());
+        $counts = array_fill_keys($keys, 0);
+        $counts[StructuralMetric::FileCount->value] = count($files);
+        $counts[StructuralMetric::NamespaceCount->value] = count($namespaces);
+        foreach ($elements as $element) {
+            $metric = match ($element->kind) {
+                StructureKind::ClassType => StructuralMetric::ClassCount,
+                StructureKind::InterfaceType => StructuralMetric::InterfaceCount,
+                StructureKind::TraitType => StructuralMetric::TraitCount,
+                StructureKind::EnumType => StructuralMetric::EnumCount,
+                StructureKind::AnonymousClass => StructuralMetric::AnonymousClassCount,
+                StructureKind::Function => StructuralMetric::FunctionCount,
+                StructureKind::Closure => StructuralMetric::ClosureCount,
+                StructureKind::Method => StructuralMetric::MethodCount,
+                StructureKind::Property => StructuralMetric::PropertyCount,
+                StructureKind::PropertyHook => StructuralMetric::PropertyHookCount,
+            };
+            $counts[$metric->value]++;
+            if ($element->kind->isNamedType()) {
+                $counts[StructuralMetric::NamedTypeCount->value]++;
+                if ($element->conditional) {
+                    $counts[StructuralMetric::ConditionalTypeCount->value]++;
+                }
+            } elseif ($element->kind === StructureKind::Function && $element->conditional) {
+                $counts[StructuralMetric::ConditionalFunctionCount->value]++;
+            }
+        }
+
+        return $counts;
+    }
+}

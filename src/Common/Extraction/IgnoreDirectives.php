@@ -78,6 +78,7 @@ final class IgnoreDirectives
             $diagnostics,
             $suppressed,
             $facts->namespaces,
+            $facts->structure,
         );
     }
 

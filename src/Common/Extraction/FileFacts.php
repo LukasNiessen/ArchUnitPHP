@@ -15,6 +15,7 @@ final readonly class FileFacts
      * @param list<AnalysisDiagnostic> $diagnostics
      * @param list<SuppressedReference> $suppressed
      * @param list<string> $namespaces Empty string represents the global namespace.
+     * @param list<StructureElement> $structure
      */
     public function __construct(
         public array $declarations,
@@ -23,6 +24,7 @@ final readonly class FileFacts
         public array $diagnostics = [],
         public array $suppressed = [],
         public array $namespaces = [''],
+        public array $structure = [],
     ) {
     }
 }

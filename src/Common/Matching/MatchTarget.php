@@ -16,6 +16,7 @@ enum MatchTarget
     case ExtendedType;
     case ImplementedType;
     case SliceName;
+    case MetricName;
 
     public function compile(Pattern|string $pattern): Pattern
     {
@@ -46,6 +47,7 @@ enum MatchTarget
     {
         return in_array($this, [
             self::Namespace, self::TypeName, self::Attribute, self::ExtendedType, self::ImplementedType,
+            self::MetricName,
         ], true);
     }
 
