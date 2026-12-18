@@ -12,6 +12,11 @@ $rule = ArchUnit::projectFiles()
 $violations = $rule->check();
 ```
 
+`ArchUnitPHP\Testing\ArchAssert::passes($rule)` checks the same terminal contract and raises an
+`ArchitectureAssertionFailed` with formatted violations when the rule fails. `ArchAssert::fails()`
+requires a violation and is useful for negative controls. Both methods accept optional `CheckOptions`.
+The helper works without any testing framework installed.
+
 Selectors accept alternative patterns in one call and combine consecutive calls with AND. `inFile`
 matches an exact project-relative identity. Each of `haveName`, `beInFolder`, and `beInPath` tests
 the corresponding file name, parent directory, or full path and produces a violation per mismatch.
