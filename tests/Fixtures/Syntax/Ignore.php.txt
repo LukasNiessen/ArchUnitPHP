@@ -1,0 +1,16 @@
+<?php
+namespace Example;
+use Vendor\{Keep, Drop}; // archunit:ignore class-import Vendor\Drop
+#[Keep, Drop] // archunit:ignore attribute Vendor\Keep
+class Demo {
+    public function work(): void {
+        new Drop(); new Keep(); // archunit:ignore instantiation Vendor\Drop
+        require // archunit:ignore require /src/helpers.php
+            __DIR__ . '/helpers.php';
+        new Keep(); new Keep(); // archunit:ignore instantiation Vendor\Keep
+        // archunit:ignore class-import
+        // archunit:ignore attribute Vendor\Missing
+        $text = '// archunit:ignore instantiation Vendor\Keep';
+        new Keep();
+    }
+}

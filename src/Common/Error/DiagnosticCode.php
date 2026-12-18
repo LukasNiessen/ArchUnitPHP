@@ -19,4 +19,7 @@ enum DiagnosticCode: string
     case IncludeOutsideProject = 'include-outside-project';
     case IncludeNotAnalyzed = 'include-not-analyzed';
     case InvalidIncludePath = 'invalid-include-path';
+    case InvalidIgnoreDirective = 'invalid-ignore-directive';
+    case OrphanIgnoreDirective = 'orphan-ignore-directive';
+    case AmbiguousIgnoreDirective = 'ambiguous-ignore-directive';
 }

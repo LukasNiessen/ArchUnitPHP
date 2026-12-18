@@ -76,3 +76,15 @@ fails analysis with its project-relative source location.
 Analysis diagnostics carry the code, source location, reference kind, and target when available.
 They distinguish ambiguous and case-mismatched names, missing or out-of-scope targets, include
 context, and dynamic constructs. Platform classification describes the checking PHP runtime.
+
+## Explicit reference exclusions
+
+Place `// archunit:ignore <reference-kind> <target>` on the reference's starting line to suppress
+exactly one matching reference. For symbol references, use the resolved qualified spelling.
+For includes, use the literal evaluated operand. Magic-constant paths begin with `/` relative to
+the project root. For example, an import can carry `// archunit:ignore class-import Vendor\Example`.
+
+The directive must uniquely match a reference of the specified kind and target on that line.
+Other references and declarations are preserved. Malformed, orphaned, and ambiguous directives
+produce diagnostics. Dynamic references stay visible because their targets are unknown. Suppressed
+references retain their source location for audit, including through the check logger.

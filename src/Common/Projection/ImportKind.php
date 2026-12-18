@@ -26,4 +26,5 @@ enum ImportKind: string
     case ComposerFiles = 'composer-files';
     case DynamicCode = 'dynamic-code';
     case Declaration = 'declaration';
+    case IgnoreDirective = 'ignore-directive';
 }

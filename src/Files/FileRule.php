@@ -41,6 +41,15 @@ final readonly class FileRule implements Checkable
                     'kind' => $diagnostic->kind->value,
                 ]);
             }
+            foreach ($analysis->factsByFile as $facts) {
+                foreach ($facts->suppressed as $reference) {
+                    $options->logger->log('extraction.reference-ignored', [
+                        'path' => $reference->location->path,
+                        'line' => $reference->location->line,
+                        'kind' => $reference->kind->value,
+                    ]);
+                }
+            }
         }
         $graph = GraphProjector::project($analysis->graph, GraphMappers::perInternalEdge());
         $files = $this->subjects->selectedFiles($graph);

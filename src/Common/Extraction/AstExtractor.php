@@ -40,6 +40,6 @@ final readonly class AstExtractor
             throw new SourceError('Cannot analyze PHP syntax.', $file, $error, $line > 0 ? $line : null);
         }
 
-        return $collector->facts();
+        return IgnoreDirectives::apply($file, $collector->facts(), $this->parser->getTokens());
     }
 }
