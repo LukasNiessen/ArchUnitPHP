@@ -1,0 +1,6 @@
+"record","id","label","kind","source","target","data"
+"metadata","","","","","","{""projection"":""files"",""folderDepth"":null,""diagnostics"":[]}"
+"node","internal-file:A.php","A.php","internal-file","","","[""A.php""]"
+"node","internal-file:B.php","B.php","internal-file","","","[""B.php""]"
+"node","internal-file:Isolated.php","Isolated.php","internal-file","","","[""Isolated.php""]"
+"edge","","","class-import","internal-file:A.php","internal-file:B.php","[{""source"":""A.php"",""target"":""B.php"",""targetKind"":""internal-file"",""references"":[{""source"":""A.php"",""target"":""B.php"",""kind"":""class-import"",""line"":3,""symbol"":""Example\\B"",""sourceType"":null,""targetType"":null,""sourceNamespace"":null,""targetNamespace"":null}]}]"

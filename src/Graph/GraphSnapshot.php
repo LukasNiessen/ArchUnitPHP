@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Graph;
 
 use ArchUnitPHP\Common\Error\UserError;
+use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\Matching\Matcher;
 use ArchUnitPHP\Common\Matching\Pattern;
 use JsonSerializable;
@@ -87,6 +88,19 @@ final readonly class GraphSnapshot implements JsonSerializable
         }
 
         return $this->induced($selected);
+    }
+
+    public function render(GraphFormat $format): string
+    {
+        return GraphRenderer::render($this, $format);
+    }
+
+    public function export(GraphFormat $format, string $path): void
+    {
+        $contents = $this->render($format);
+        if (@file_put_contents($path, $contents, LOCK_EX) !== strlen($contents)) {
+            throw new TechnicalError('Cannot write the graph export to ' . $path . '.');
+        }
     }
 
     /** @return array{metadata: SnapshotMetadata, nodes: list<SnapshotNode>, edges: list<SnapshotEdge>} */

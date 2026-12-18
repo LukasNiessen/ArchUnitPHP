@@ -1,0 +1,59 @@
+{
+    "metadata": {
+        "projection": "files",
+        "folderDepth": null,
+        "diagnostics": []
+    },
+    "nodes": [
+        {
+            "id": "internal-file:A.php",
+            "label": "A.php",
+            "kind": "internal-file",
+            "files": [
+                "A.php"
+            ]
+        },
+        {
+            "id": "internal-file:B.php",
+            "label": "B.php",
+            "kind": "internal-file",
+            "files": [
+                "B.php"
+            ]
+        },
+        {
+            "id": "internal-file:Isolated.php",
+            "label": "Isolated.php",
+            "kind": "internal-file",
+            "files": [
+                "Isolated.php"
+            ]
+        }
+    ],
+    "edges": [
+        {
+            "source": "internal-file:A.php",
+            "target": "internal-file:B.php",
+            "evidence": [
+                {
+                    "source": "A.php",
+                    "target": "B.php",
+                    "targetKind": "internal-file",
+                    "references": [
+                        {
+                            "source": "A.php",
+                            "target": "B.php",
+                            "kind": "class-import",
+                            "line": 3,
+                            "symbol": "Example\\B",
+                            "sourceType": null,
+                            "targetType": null,
+                            "sourceNamespace": null,
+                            "targetNamespace": null
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

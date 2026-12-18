@@ -71,6 +71,16 @@ final readonly class GraphQuery
         return $snapshot;
     }
 
+    public function render(GraphFormat $format, ?CheckOptions $options = null): string
+    {
+        return $this->snapshot($options)->render($format);
+    }
+
+    public function export(GraphFormat $format, string $path, ?CheckOptions $options = null): void
+    {
+        $this->snapshot($options)->export($format, $path);
+    }
+
     /** @param Closure(GraphSnapshot): GraphSnapshot $operation */
     private function withQuery(Closure $operation): self
     {

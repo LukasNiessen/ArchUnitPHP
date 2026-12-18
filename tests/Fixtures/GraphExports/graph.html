@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>ArchUnitPHP dependency graph</title>
+<style>body{font:16px system-ui,sans-serif;max-width:80rem;margin:auto;padding:2rem;color:#172237}h1,h2{line-height:1.2}table{border-collapse:collapse;width:100%;margin:1rem 0 2rem}th,td{text-align:left;padding:.6rem;vertical-align:top;border-bottom:1px solid #d5dce5}th{background:#edf1f6}pre{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#1454a2}</style>
+</head><body>
+<h1>ArchUnitPHP dependency graph</h1>
+<p>3 nodes, 1 dependency.</p>
+<h2>Nodes</h2>
+<table><thead><tr><th>Label</th><th>Kind</th><th>Files</th></tr></thead><tbody>
+<tr id="n0"><td>A.php</td><td>internal-file</td><td>A.php</td></tr>
+<tr id="n1"><td>B.php</td><td>internal-file</td><td>B.php</td></tr>
+<tr id="n2"><td>Isolated.php</td><td>internal-file</td><td>Isolated.php</td></tr>
+</tbody></table>
+<h2>Dependencies</h2>
+<table><thead><tr><th>Source</th><th>Target</th><th>Evidence</th></tr></thead><tbody>
+<tr><td><a href="#n0">A.php</a></td><td><a href="#n1">B.php</a></td><td><pre>[
+    {
+        &quot;source&quot;: &quot;A.php&quot;,
+        &quot;target&quot;: &quot;B.php&quot;,
+        &quot;targetKind&quot;: &quot;internal-file&quot;,
+        &quot;references&quot;: [
+            {
+                &quot;source&quot;: &quot;A.php&quot;,
+                &quot;target&quot;: &quot;B.php&quot;,
+                &quot;kind&quot;: &quot;class-import&quot;,
+                &quot;line&quot;: 3,
+                &quot;symbol&quot;: &quot;Example\\B&quot;,
+                &quot;sourceType&quot;: null,
+                &quot;targetType&quot;: null,
+                &quot;sourceNamespace&quot;: null,
+                &quot;targetNamespace&quot;: null
+            }
+        ]
+    }
+]</pre></td></tr>
+</tbody></table>
+<h2>Analysis metadata</h2><pre>{
+    &quot;projection&quot;: &quot;files&quot;,
+    &quot;folderDepth&quot;: null,
+    &quot;diagnostics&quot;: []
+}</pre>
+</body></html>

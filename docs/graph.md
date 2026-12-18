@@ -32,3 +32,21 @@ dependencies, and `dependentsOf()` follows all incoming dependencies. Each retur
 of visited nodes. `excluding()` removes matched nodes and incident edges. Queries accept globs or
 `Pattern` values, matching both labels and IDs with `/` separators. They run in chain order after
 projection. The same operations are also available directly on `GraphSnapshot`, without new analysis.
+
+## Export
+
+```php
+use ArchUnitPHP\Graph\GraphFormat;
+
+$graph->export(GraphFormat::Mermaid, 'dependencies.mmd');
+$json = $graph->render(GraphFormat::Json);
+```
+
+`GraphFormat` supports DOT, Mermaid, D2, CSV, JSON, and HTML. Both the lazy graph query and the
+snapshot provide `render()` to return a document and `export()` to write it to an explicit path.
+Diagrams show labeled nodes and dependencies with their reference kinds. JSON preserves the full
+snapshot. The CSV has metadata, node, and edge records with JSON data cells; formula-like display
+values are prefixed with an apostrophe to avoid spreadsheet interpretation. JSON is suitable for
+exact round trips of project-controlled text. HTML is a self-contained, static document with links
+between dependency rows and node rows, escaped evidence, and analysis metadata. It uses no scripts
+or remote resources and declares a restrictive Content Security Policy.
