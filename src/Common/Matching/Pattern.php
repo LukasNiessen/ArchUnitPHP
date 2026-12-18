@@ -64,6 +64,11 @@ final readonly class Pattern
         return new self($expression);
     }
 
+    public static function literal(string $value): self
+    {
+        return new self('~\A' . preg_quote($value, '~') . '\z~u');
+    }
+
     public function matches(string $subject): bool
     {
         $result = preg_match($this->expression, $subject);
