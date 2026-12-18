@@ -63,4 +63,10 @@ final readonly class Matcher
 
         return false;
     }
+
+    /** @return list<array{syntax: string, value: string}> */
+    public function patterns(): array
+    {
+        return array_map(static fn (Pattern $pattern): array => $pattern->describe(), $this->alternatives);
+    }
 }

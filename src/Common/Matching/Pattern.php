@@ -9,8 +9,12 @@ use ArchUnitPHP\Common\Error\UserError;
 
 final readonly class Pattern
 {
-    private function __construct(private string $expression)
+    private function __construct(private string $expression, private string $syntax, private string $value)
     {
+        if (str_contains($value, "\0") || preg_match('//u', $value) !== 1) {
+            throw new UserError('Pattern text must be valid UTF-8.');
+        }
+
         if (@preg_match($expression, '') === false) {
             throw new UserError('Invalid PCRE pattern.');
         }
@@ -56,17 +60,23 @@ final readonly class Pattern
             }
         }
 
-        return new self('~\A' . $expression . '\z~su');
+        return new self('~\A' . $expression . '\z~su', 'glob', $glob);
     }
 
     public static function regex(string $expression): self
     {
-        return new self($expression);
+        return new self($expression, 'regex', $expression);
     }
 
     public static function literal(string $value): self
     {
-        return new self('~\A' . preg_quote($value, '~') . '\z~u');
+        return new self('~\A' . preg_quote($value, '~') . '\z~u', 'literal', $value);
+    }
+
+    /** @return array{syntax: string, value: string} */
+    public function describe(): array
+    {
+        return ['syntax' => $this->syntax, 'value' => $this->value];
     }
 
     public function matches(string $subject): bool
