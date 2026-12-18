@@ -54,3 +54,8 @@ unresolved dependency evidence. `Diagnostic` mode reports proven violations desp
 evidence and raises `IncompleteAnalysis` when the result would otherwise pass. Choose
 `Permissive` explicitly to check known edges regardless of unresolved ones. The exception carries
 the relevant diagnostics, and supplying a check logger receives diagnostic events in every mode.
+
+`should()->haveNoCycles()` requires the graph induced by the selected files to be acyclic.
+`shouldNot()->haveNoCycles()` requires a cycle in that selected graph. Cycle violations retain every
+dependency along the closed path. Optional `CycleOptions` enable real self-loops and set the
+enumeration limit. A truncated enumeration still records proven cycles. See [graph projection and cycles](projection.md).

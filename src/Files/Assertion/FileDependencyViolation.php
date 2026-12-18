@@ -35,15 +35,7 @@ final readonly class FileDependencyViolation extends Violation
     {
         $evidence = [];
         foreach ($this->dependency->cumulatedEdges as $edge) {
-            foreach ($edge->evidence as $item) {
-                $evidence[] = [
-                    'source' => $edge->source,
-                    'target' => $edge->target,
-                    'kind' => $item->kind->value,
-                    'line' => $item->line,
-                    'symbol' => $item->symbol,
-                ];
-            }
+            array_push($evidence, ...$edge->evidenceFacts());
         }
 
         return ['target' => $this->dependency->targetLabel, 'mood' => $this->mood->value, 'evidence' => $evidence];

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Testing;
 
 use ArchUnitPHP\Common\Assertion\EmptyTestViolation;
+use ArchUnitPHP\Common\Assertion\CycleViolation;
+use ArchUnitPHP\Common\Assertion\MissingCycleViolation;
 use ArchUnitPHP\Common\Assertion\Violation;
 use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\Error\UserError;
@@ -63,6 +65,11 @@ final class ViolationFormatter
             $violation instanceof EmptyTestViolation => 'No subjects matched the rule selectors.',
             $violation instanceof FileDependencyViolation => self::dependency($violation),
             $violation instanceof FilePropertyViolation => self::property($violation),
+            $violation instanceof CycleViolation => 'dependency cycle ' . implode(' -> ', array_map(
+                self::safe(...),
+                $violation->cycle->path,
+            )) . ($violation->truncated ? ' (additional cycles omitted).' : '.'),
+            $violation instanceof MissingCycleViolation => 'Expected a cycle in the selected graph.',
             default => self::safe($violation->kind()) . ' ' . self::json($violation->jsonSerialize()['facts']),
         };
     }

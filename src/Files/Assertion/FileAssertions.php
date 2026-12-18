@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Files\Assertion;
 
+use ArchUnitPHP\Common\Assertion\CycleViolation;
+use ArchUnitPHP\Common\Assertion\MissingCycleViolation;
 use ArchUnitPHP\Common\Assertion\RuleMetadata;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\Matching\Matcher;
 use ArchUnitPHP\Common\Matching\PatternSet;
+use ArchUnitPHP\Common\Projection\CycleOptions;
+use ArchUnitPHP\Common\Projection\CycleWitness;
+use ArchUnitPHP\Common\Projection\GraphCycles;
 use ArchUnitPHP\Common\Projection\ProjectedGraph;
 
 final class FileAssertions
@@ -55,5 +60,34 @@ final class FileAssertions
         }
 
         return $violations;
+    }
+
+    /**
+     * @param list<string> $files
+     * @return list<CycleViolation|MissingCycleViolation>
+     */
+    public static function gatherCycleViolations(
+        array $files,
+        ProjectedGraph $graph,
+        RuleMetadata $rule,
+        RuleMood $mood,
+        CycleOptions $options,
+    ): array {
+        $cycles = GraphCycles::enumerate($graph, $options);
+        if ($mood->accepts($cycles->cycles === [])) {
+            return [];
+        }
+        if ($cycles->cycles === []) {
+            return [new MissingCycleViolation($rule, $files)];
+        }
+
+        return array_map(
+            static fn (CycleWitness $witness): CycleViolation => new CycleViolation(
+                $rule,
+                $witness,
+                $cycles->truncated,
+            ),
+            GraphCycles::witnesses($graph, $cycles),
+        );
     }
 }

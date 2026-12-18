@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/cycles",
+    "autoload": {"classmap": ["src"]}
+}

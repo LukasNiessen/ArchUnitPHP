@@ -6,6 +6,28 @@ namespace ArchUnitPHP\Common\Projection;
 
 final class GraphProjector
 {
+    /** @param list<string> $labels */
+    public static function induced(ProjectedGraph $graph, array $labels): ProjectedGraph
+    {
+        $selected = array_fill_keys($labels, true);
+        $within = static fn (ProjectedEdge $edge): bool => isset(
+            $selected[$edge->sourceLabel],
+            $selected[$edge->targetLabel],
+        );
+        $nodes = [];
+        foreach ($graph->nodes as $node) {
+            if (isset($selected[$node->label])) {
+                $nodes[] = new ProjectedNode(
+                    $node->label,
+                    array_values(array_filter($node->incoming, $within)),
+                    array_values(array_filter($node->outgoing, $within)),
+                );
+            }
+        }
+
+        return new ProjectedGraph($nodes, array_values(array_filter($graph->edges, $within)));
+    }
+
     /** @param callable(Edge): ?MappedEdge $map */
     public static function project(Graph $graph, callable $map, bool $includeSelfEdges = false): ProjectedGraph
     {

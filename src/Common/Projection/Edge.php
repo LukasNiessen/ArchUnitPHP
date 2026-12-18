@@ -69,6 +69,18 @@ final readonly class Edge
         return $this->source . "\0" . $this->target . "\0" . $this->targetKind->value;
     }
 
+    /** @return list<array{source: string, target: string, kind: string, line: ?int, symbol: ?string}> */
+    public function evidenceFacts(): array
+    {
+        return array_map(fn (DependencyEvidence $item): array => [
+            'source' => $this->source,
+            'target' => $this->target,
+            'kind' => $item->kind->value,
+            'line' => $item->line,
+            'symbol' => $item->symbol,
+        ], $this->evidence);
+    }
+
     public function equals(self $other): bool
     {
         if ($this->identity() !== $other->identity() || count($this->evidence) !== count($other->evidence)) {

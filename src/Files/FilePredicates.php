@@ -5,9 +5,16 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Files;
 
 use ArchUnitPHP\Common\Assertion\RuleMetadata;
+use ArchUnitPHP\Common\Extraction\DependencyCompleteness;
+use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
+use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\Matching\Matcher;
 use ArchUnitPHP\Common\Matching\Pattern;
+use ArchUnitPHP\Common\Projection\CycleOptions;
+use ArchUnitPHP\Common\Projection\GraphMappers;
+use ArchUnitPHP\Common\Projection\GraphProjector;
+use ArchUnitPHP\Common\Projection\ProjectedGraph;
 use ArchUnitPHP\Files\Assertion\FileAssertions;
 
 final readonly class FilePredicates
@@ -35,6 +42,38 @@ final readonly class FilePredicates
     public function dependOnFiles(): FileDependencyRule
     {
         return new FileDependencyRule($this->subjects, $this->mood);
+    }
+
+    public function haveNoCycles(?CycleOptions $cycleOptions = null): FileRule
+    {
+        $cycleOptions ??= new CycleOptions();
+        $rule = new RuleMetadata('files.have-no-cycles');
+        $mood = $this->mood;
+
+        return new FileRule(
+            $this->subjects,
+            $rule,
+            static function (
+                array $files,
+                ProjectedGraph $graph,
+                ProjectAnalysis $analysis,
+                CheckOptions $options,
+            ) use (
+                $rule,
+                $mood,
+                $cycleOptions,
+            ): array {
+                if ($cycleOptions->includeSelfLoops) {
+                    $graph = GraphProjector::project($analysis->graph, GraphMappers::perInternalEdge(), true);
+                }
+                $induced = GraphProjector::induced($graph, $files);
+                $violations = FileAssertions::gatherCycleViolations($files, $induced, $rule, $mood, $cycleOptions);
+                $provenFailure = $mood === RuleMood::Should && $violations !== [];
+                DependencyCompleteness::requireKnown($analysis, $files, $options->strictness, $provenFailure);
+
+                return $violations;
+            },
+        );
     }
 
     private function property(string $id, Matcher $matcher): FileRule
