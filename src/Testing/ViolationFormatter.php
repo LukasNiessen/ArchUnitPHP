@@ -18,6 +18,8 @@ use ArchUnitPHP\Files\Assertion\CustomFileViolation;
 use ArchUnitPHP\Files\Assertion\FileDependencyViolation;
 use ArchUnitPHP\Files\Assertion\FilePropertyViolation;
 use ArchUnitPHP\Layers\EmptyLayerViolation;
+use ArchUnitPHP\Slices\DiagramDifference;
+use ArchUnitPHP\Slices\DiagramViolation;
 
 final class ViolationFormatter
 {
@@ -70,6 +72,7 @@ final class ViolationFormatter
             $violation instanceof EmptyTestViolation => 'No subjects matched the rule selectors.',
             $violation instanceof EmptyLayerViolation => 'No subjects matched layer '
                 . self::safe($violation->layer) . '.',
+            $violation instanceof DiagramViolation => self::diagram($violation),
             $violation instanceof FileDependencyViolation => self::dependency($violation),
             $violation instanceof ExternalDependencyViolation => self::dependencyText(
                 'external module ' . self::safe($violation->dependency->target),
@@ -101,6 +104,22 @@ final class ViolationFormatter
             $violation->mood,
             $violation->dependency->cumulatedEdges,
         );
+    }
+
+    private static function diagram(DiagramViolation $violation): string
+    {
+        $source = self::safe($violation->source ?? '');
+        $target = self::safe($violation->target ?? '');
+
+        return match ($violation->difference) {
+            DiagramDifference::MissingComponent => 'Diagram is missing component ' . $source . '.',
+            DiagramDifference::ExtraComponent => 'Diagram contains absent component ' . $source . '.',
+            DiagramDifference::MissingDependency => 'Diagram is missing dependency ' . $source . ' -> ' . $target . '.',
+            DiagramDifference::ExtraDependency => 'Diagram contains absent dependency '
+                . $source . ' -> ' . $target . '.',
+            DiagramDifference::ForbiddenDependency => 'Diagram forbids dependency ' . $source . ' -> ' . $target . '.',
+            DiagramDifference::UnexpectedAdherence => 'The slice graph adheres to the forbidden diagram.',
+        };
     }
 
     /** @param non-empty-list<Edge> $edges */

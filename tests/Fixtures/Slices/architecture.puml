@@ -1,0 +1,6 @@
+@startuml
+component [Billing] as s0
+component [Inventory] as s1
+component [Orders] as s2
+s2 --> s0
+@enduml

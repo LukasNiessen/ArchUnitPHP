@@ -22,6 +22,7 @@ final readonly class SliceRule implements Checkable
         private SliceSelection $subjects,
         private RuleMetadata $rule,
         private Closure $gather,
+        private bool $violationIsConclusive = true,
     ) {
     }
 
@@ -40,7 +41,12 @@ final readonly class SliceRule implements Checkable
                 $names = array_map(static fn (SliceInfo $slice): string => $slice->name, $selected);
                 $paths = array_merge(...array_map(static fn (SliceInfo $slice): array => $slice->files, $selected));
                 $violations = ($this->gather)($names, $snapshot, $options);
-                DependencyCompleteness::requireKnown($analysis, $paths, $options->strictness, $violations !== []);
+                DependencyCompleteness::requireKnown(
+                    $analysis,
+                    $paths,
+                    $options->strictness,
+                    $this->violationIsConclusive && $violations !== [],
+                );
 
                 return $violations;
             },

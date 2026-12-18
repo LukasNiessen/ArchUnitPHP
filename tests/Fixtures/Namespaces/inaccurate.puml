@@ -1,0 +1,8 @@
+@startuml
+component [Api] as A
+component [Domain] as D
+component [Utility] as U
+D --> A
+D --> U
+' archunit:forbid A --> U
+@enduml

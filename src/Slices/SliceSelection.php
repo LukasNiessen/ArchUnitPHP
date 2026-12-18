@@ -48,6 +48,16 @@ final readonly class SliceSelection
         return new SliceSnapshot($slices, GraphProjector::induced($full->graph, $labels), $full->diagnostics);
     }
 
+    public function renderPlantUml(?CheckOptions $options = null): string
+    {
+        return $this->snapshot($options)->renderPlantUml();
+    }
+
+    public function exportPlantUml(string $path, ?CheckOptions $options = null): void
+    {
+        $this->snapshot($options)->exportPlantUml($path);
+    }
+
     /**
      * @param list<SliceInfo> $slices
      * @return list<SliceInfo>
