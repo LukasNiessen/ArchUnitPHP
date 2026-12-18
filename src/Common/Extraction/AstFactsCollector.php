@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Extraction;
 
+use ArchUnitPHP\Common\Error\AnalysisDiagnostic;
+use ArchUnitPHP\Common\Error\DiagnosticCode;
 use ArchUnitPHP\Common\Error\SourceError;
 use ArchUnitPHP\Common\Projection\ImportKind;
 use ArchUnitPHP\Common\Source\SourceLocation;
@@ -24,6 +26,9 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     /** @var list<IncludeReference> */
     private array $includes = [];
+
+    /** @var list<AnalysisDiagnostic> */
+    private array $diagnostics = [];
 
     /** @var list<string|null> */
     private array $typeStack = [];
@@ -77,7 +82,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     public function facts(): FileFacts
     {
-        return new FileFacts($this->declarations, $this->references, $this->includes);
+        return new FileFacts($this->declarations, $this->references, $this->includes, $this->diagnostics);
     }
 
     private function enterClassLike(Stmt\ClassLike $node): void
@@ -157,25 +162,46 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     private function expressionReference(Node $node): void
     {
-        if ($node instanceof Expr\New_ && $node->class instanceof Name) {
-            $this->reference($node->class, ImportKind::Instantiation);
-        } elseif ($node instanceof Expr\Instanceof_ && $node->class instanceof Name) {
-            $this->reference($node->class, ImportKind::TypeReference);
+        if ($node instanceof Expr\New_) {
+            if (!$node->class instanceof Stmt\Class_) {
+                $this->classReference($node->class, ImportKind::Instantiation);
+            }
+        } elseif ($node instanceof Expr\Instanceof_) {
+            $this->classReference($node->class, ImportKind::TypeReference);
         } elseif (
-            ($node instanceof Expr\StaticCall
-                || $node instanceof Expr\StaticPropertyFetch
-                || $node instanceof Expr\ClassConstFetch)
-            && $node->class instanceof Name
+            $node instanceof Expr\StaticCall
+            || $node instanceof Expr\StaticPropertyFetch
+            || $node instanceof Expr\ClassConstFetch
         ) {
-            $this->reference($node->class, ImportKind::StaticReference);
-        } elseif ($node instanceof Expr\FuncCall && $node->name instanceof Name) {
-            $this->reference($node->name, ImportKind::FunctionCall, SymbolKind::Function);
+            $this->classReference($node->class, ImportKind::StaticReference);
+        } elseif ($node instanceof Expr\FuncCall) {
+            if ($node->name instanceof Name) {
+                $this->reference($node->name, ImportKind::FunctionCall, SymbolKind::Function);
+            } else {
+                $this->diagnostic($node, DiagnosticCode::DynamicCall, ImportKind::FunctionCall);
+            }
+        } elseif ($node instanceof Expr\Eval_) {
+            $this->diagnostic($node, DiagnosticCode::DynamicCode, ImportKind::DynamicCode);
         } elseif (
             $node instanceof Expr\ConstFetch
             && !in_array(strtolower($node->name->toString()), ['true', 'false', 'null'], true)
         ) {
             $this->reference($node->name, ImportKind::ConstantReference, SymbolKind::Constant);
         }
+    }
+
+    private function classReference(Name|Expr $class, ImportKind $kind): void
+    {
+        if ($class instanceof Name) {
+            $this->reference($class, $kind);
+        } else {
+            $this->diagnostic($class, DiagnosticCode::DynamicClass, $kind);
+        }
+    }
+
+    private function diagnostic(Node $node, DiagnosticCode $code, ImportKind $kind): void
+    {
+        $this->diagnostics[] = new AnalysisDiagnostic($code, $this->location($node), $kind);
     }
 
     private function include(Expr\Include_ $node): void

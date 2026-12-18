@@ -48,9 +48,7 @@ final readonly class FileDependencyRule implements Checkable
                 $mood,
             ): array {
                 $violations = FileAssertions::gatherDependencyViolations($files, $graph, $objects, $rule, $mood);
-                if ($violations === []) {
-                    DependencyCompleteness::requireKnown($analysis->graph, $files, $options->strictness);
-                }
+                DependencyCompleteness::requireKnown($analysis, $files, $options->strictness, $violations !== []);
 
                 return $violations;
             },

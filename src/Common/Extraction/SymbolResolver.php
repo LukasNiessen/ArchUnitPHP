@@ -51,4 +51,19 @@ final class SymbolResolver
 
         return new SymbolResolution($reference, $status, $candidates, $autoload);
     }
+
+    /** @return list<SymbolDeclaration> */
+    public function duplicateDeclarations(): array
+    {
+        $duplicates = [];
+        foreach ($this->index as $declarations) {
+            if (count($declarations) > 1) {
+                foreach ($declarations as $declaration) {
+                    $duplicates[] = $declaration;
+                }
+            }
+        }
+
+        return $duplicates;
+    }
 }

@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/dynamic",
+    "autoload": {"psr-4": {"Fixture\\Dynamic\\": "src"}}
+}

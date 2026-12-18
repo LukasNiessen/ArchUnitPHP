@@ -24,4 +24,6 @@ enum ImportKind: string
     case Require = 'require';
     case RequireOnce = 'require-once';
     case ComposerFiles = 'composer-files';
+    case DynamicCode = 'dynamic-code';
+    case Declaration = 'declaration';
 }

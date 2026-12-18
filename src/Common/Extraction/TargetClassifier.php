@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Extraction;
 
+use ArchUnitPHP\Common\Error\DiagnosticCode;
 use ArchUnitPHP\Common\Projection\TargetKind;
 
 /** @internal */
@@ -16,7 +17,12 @@ final readonly class TargetClassifier
     public function symbol(SymbolResolution $resolution): DependencyTarget
     {
         $reference = $resolution->reference;
-        $unknown = new DependencyTarget(TargetKind::Unresolved, $reference->name, $reference->name);
+        $code = match ($resolution->status) {
+            ResolutionStatus::Ambiguous => DiagnosticCode::AmbiguousSymbol,
+            ResolutionStatus::CaseMismatch => DiagnosticCode::CaseMismatch,
+            default => DiagnosticCode::UnresolvedSymbol,
+        };
+        $unknown = new DependencyTarget(TargetKind::Unresolved, $reference->name, $reference->name, $code);
         if (
             $resolution->status === ResolutionStatus::Ambiguous
             || $resolution->status === ResolutionStatus::CaseMismatch
@@ -48,8 +54,17 @@ final readonly class TargetClassifier
 
     public function include(IncludeResolution $resolution): DependencyTarget
     {
+        $code = match ($resolution->status) {
+            IncludeStatus::Dynamic => DiagnosticCode::DynamicInclude,
+            IncludeStatus::ContextDependent => DiagnosticCode::IncludeContext,
+            IncludeStatus::Missing => DiagnosticCode::MissingInclude,
+            IncludeStatus::OutsideProject => DiagnosticCode::IncludeOutsideProject,
+            IncludeStatus::NotAnalyzed => DiagnosticCode::IncludeNotAnalyzed,
+            IncludeStatus::InvalidPath => DiagnosticCode::InvalidIncludePath,
+            default => null,
+        };
         if ($resolution->target === null) {
-            return new DependencyTarget(TargetKind::Unresolved, $resolution->status->value);
+            return new DependencyTarget(TargetKind::Unresolved, $resolution->status->value, diagnostic: $code);
         }
 
         if ($resolution->status === IncludeStatus::Resolved) {
@@ -67,7 +82,7 @@ final readonly class TargetClassifier
             }
         }
 
-        return new DependencyTarget(TargetKind::Unresolved, $resolution->target);
+        return new DependencyTarget(TargetKind::Unresolved, $resolution->target, diagnostic: $code);
     }
 
     private function external(SymbolKind $kind, string $name): ?DependencyTarget
@@ -82,7 +97,7 @@ final readonly class TargetClassifier
         return match (count($owners)) {
             0 => null,
             1 => new DependencyTarget(TargetKind::ComposerPackage, $owners[0], $name),
-            default => new DependencyTarget(TargetKind::Unresolved, $name, $name),
+            default => new DependencyTarget(TargetKind::Unresolved, $name, $name, DiagnosticCode::AmbiguousSymbol),
         };
     }
 }

@@ -28,8 +28,10 @@ The PHP-Parser backend reads source as text and returns library-owned facts. Nam
 carry their qualified name, declaration kind and location. Symbol references carry their kind,
 source line and containing named type when available. Grouped aliases are resolved during AST
 traversal. An unqualified namespaced function or constant reference retains both the namespaced
-candidate and the possible global fallback for the resolver. Dynamic names and runtime dispatch
-are outside this extraction step. Malformed PHP reports a technical error with the file and line.
+candidate and the possible global fallback for the resolver. Variable classes, variable function
+calls, and evaluated code produce explicit diagnostics.
+Other runtime dispatch, aliases, and framework-generated code remain outside static inference.
+Malformed PHP reports a technical error with the file and line in every strictness mode.
 
 Local resolution searches the declared PHP symbol kind before considering an eligible global
 fallback. PHP type and function identities are case insensitive, while constant names preserve
@@ -70,3 +72,7 @@ References that share a source file, target identity, and target kind become a s
 edge retains unique evidence ordered by kind, line, and symbol. Unresolved references remain graph
 edges with an unresolved target kind. A dependency whose identity cannot be represented as UTF-8
 fails analysis with its project-relative source location.
+
+Analysis diagnostics carry the code, source location, reference kind, and target when available.
+They distinguish ambiguous and case-mismatched names, missing or out-of-scope targets, include
+context, and dynamic constructs. Platform classification describes the checking PHP runtime.

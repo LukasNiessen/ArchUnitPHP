@@ -49,5 +49,8 @@ is an empty allowlist in a positive rule and an empty denylist in a negative rul
 direct dependencies satisfy either form. An empty subject selection produces a violation unless
 `CheckOptions(allowEmptyTests: true)` is provided.
 
-By default, unresolved evidence from selected source files prevents a passing dependency check.
-Use `ExtractionStrictness::Permissive` when you deliberately want to check only known edges.
+Default `ExtractionStrictness::Strict` raises `IncompleteAnalysis` if selected sources contain
+unresolved dependency evidence. `Diagnostic` mode reports proven violations despite unresolved
+evidence and raises `IncompleteAnalysis` when the result would otherwise pass. Choose
+`Permissive` explicitly to check known edges regardless of unresolved ones. The exception carries
+the relevant diagnostics, and supplying a check logger receives diagnostic events in every mode.

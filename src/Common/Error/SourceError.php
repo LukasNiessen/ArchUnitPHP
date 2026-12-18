@@ -7,7 +7,7 @@ namespace ArchUnitPHP\Common\Error;
 use ArchUnitPHP\Common\Source\ProjectRelativePath;
 use Throwable;
 
-final class SourceError extends TechnicalError
+class SourceError extends TechnicalError
 {
     public readonly ?string $sourcePath;
 

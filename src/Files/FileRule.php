@@ -32,6 +32,16 @@ final readonly class FileRule implements Checkable
     {
         $options ??= new CheckOptions();
         $analysis = $this->subjects->project->analyze();
+        if ($options->logger !== null) {
+            foreach ($analysis->diagnostics as $diagnostic) {
+                $options->logger->log('extraction.diagnostic', [
+                    'code' => $diagnostic->code->value,
+                    'path' => $diagnostic->location->path,
+                    'line' => $diagnostic->location->line,
+                    'kind' => $diagnostic->kind->value,
+                ]);
+            }
+        }
         $graph = GraphProjector::project($analysis->graph, GraphMappers::perInternalEdge());
         $files = $this->subjects->selectedFiles($graph);
 
