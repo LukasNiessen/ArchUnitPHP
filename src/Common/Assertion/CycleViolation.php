@@ -12,7 +12,7 @@ final readonly class CycleViolation extends Violation
     public function __construct(RuleMetadata $rule, public CycleWitness $cycle, public bool $truncated = false)
     {
         $first = $cycle->edges[0]->cumulatedEdges[0];
-        $line = $first->evidence[0]->line ?? null;
+        $line = $first->firstEvidenceLine();
         parent::__construct($rule, new SourceLocation($first->source, $line));
     }
 

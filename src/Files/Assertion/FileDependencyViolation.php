@@ -16,10 +16,9 @@ final readonly class FileDependencyViolation extends Violation
     {
         $firstLine = null;
         foreach ($dependency->cumulatedEdges as $edge) {
-            foreach ($edge->evidence as $item) {
-                if ($item->line !== null && ($firstLine === null || $item->line < $firstLine)) {
-                    $firstLine = $item->line;
-                }
+            $line = $edge->firstEvidenceLine();
+            if ($line !== null && ($firstLine === null || $line < $firstLine)) {
+                $firstLine = $line;
             }
         }
 

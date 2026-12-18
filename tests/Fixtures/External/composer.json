@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/platform",
+    "autoload": {"psr-4": {"Fixture\\External\\": "src"}}
+}

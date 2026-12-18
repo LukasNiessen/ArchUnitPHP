@@ -59,3 +59,10 @@ the relevant diagnostics, and supplying a check logger receives diagnostic event
 `shouldNot()->haveNoCycles()` requires a cycle in that selected graph. Cycle violations retain every
 dependency along the closed path. Optional `CycleOptions` enable real self-loops and set the
 enumeration limit. A truncated enumeration still records proven cycles. See [graph projection and cycles](projection.md).
+
+Use `shouldNot()->dependOnExternalModules()->matching('vendor/**')` to forbid a Composer package
+family. The positive mood requires every known external dependency to match its object selector.
+Modules use Composer package names, `php` for the core runtime, and `ext-*` for extensions. Module
+patterns apply to the full identity and use the standard glob or regex semantics. Missing or
+unresolved symbols remain analysis diagnostics. Violations contain the module identity, kind,
+and the PHP reference evidence.

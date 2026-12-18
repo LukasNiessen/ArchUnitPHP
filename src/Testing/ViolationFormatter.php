@@ -11,6 +11,8 @@ use ArchUnitPHP\Common\Assertion\Violation;
 use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
+use ArchUnitPHP\Common\Projection\Edge;
+use ArchUnitPHP\Files\Assertion\ExternalDependencyViolation;
 use ArchUnitPHP\Files\Assertion\FileDependencyViolation;
 use ArchUnitPHP\Files\Assertion\FilePropertyViolation;
 
@@ -64,6 +66,11 @@ final class ViolationFormatter
         return $prefix . match (true) {
             $violation instanceof EmptyTestViolation => 'No subjects matched the rule selectors.',
             $violation instanceof FileDependencyViolation => self::dependency($violation),
+            $violation instanceof ExternalDependencyViolation => self::dependencyText(
+                'external module ' . self::safe($violation->dependency->target),
+                $violation->mood,
+                [$violation->dependency],
+            ),
             $violation instanceof FilePropertyViolation => self::property($violation),
             $violation instanceof CycleViolation => 'dependency cycle ' . implode(' -> ', array_map(
                 self::safe(...),
@@ -76,12 +83,21 @@ final class ViolationFormatter
 
     private static function dependency(FileDependencyViolation $violation): string
     {
-        $target = self::safe($violation->dependency->targetLabel);
-        $description = $violation->mood === RuleMood::ShouldNot
+        return self::dependencyText(
+            self::safe($violation->dependency->targetLabel),
+            $violation->mood,
+            $violation->dependency->cumulatedEdges,
+        );
+    }
+
+    /** @param non-empty-list<Edge> $edges */
+    private static function dependencyText(string $target, RuleMood $mood, array $edges): string
+    {
+        $description = $mood === RuleMood::ShouldNot
             ? 'has a forbidden dependency on ' . $target
             : 'depends on ' . $target . ' outside the permitted targets';
         $evidence = [];
-        foreach ($violation->dependency->cumulatedEdges as $edge) {
+        foreach ($edges as $edge) {
             foreach ($edge->evidence as $item) {
                 $kind = $item->kind->value;
                 if ($item->line !== null) {

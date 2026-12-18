@@ -81,6 +81,18 @@ final readonly class Edge
         ], $this->evidence);
     }
 
+    public function firstEvidenceLine(): ?int
+    {
+        $first = null;
+        foreach ($this->evidence as $item) {
+            if ($item->line !== null && ($first === null || $item->line < $first)) {
+                $first = $item->line;
+            }
+        }
+
+        return $first;
+    }
+
     public function equals(self $other): bool
     {
         if ($this->identity() !== $other->identity() || count($this->evidence) !== count($other->evidence)) {

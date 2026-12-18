@@ -44,6 +44,11 @@ final readonly class FilePredicates
         return new FileDependencyRule($this->subjects, $this->mood);
     }
 
+    public function dependOnExternalModules(): ExternalDependencyRule
+    {
+        return new ExternalDependencyRule($this->subjects, $this->mood);
+    }
+
     public function haveNoCycles(?CycleOptions $cycleOptions = null): FileRule
     {
         $cycleOptions ??= new CycleOptions();

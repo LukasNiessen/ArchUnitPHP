@@ -12,6 +12,7 @@ use ArchUnitPHP\Common\Matching\Matcher;
 use ArchUnitPHP\Common\Matching\PatternSet;
 use ArchUnitPHP\Common\Projection\CycleOptions;
 use ArchUnitPHP\Common\Projection\CycleWitness;
+use ArchUnitPHP\Common\Projection\Graph;
 use ArchUnitPHP\Common\Projection\GraphCycles;
 use ArchUnitPHP\Common\Projection\ProjectedGraph;
 
@@ -89,5 +90,30 @@ final class FileAssertions
             ),
             GraphCycles::witnesses($graph, $cycles),
         );
+    }
+
+    /**
+     * @param list<string> $files
+     * @return list<ExternalDependencyViolation>
+     */
+    public static function gatherExternalDependencyViolations(
+        array $files,
+        Graph $graph,
+        PatternSet $objects,
+        RuleMetadata $rule,
+        RuleMood $mood,
+    ): array {
+        $subjects = array_fill_keys($files, true);
+        $violations = [];
+        foreach ($graph->edges as $edge) {
+            if (
+                $edge->isExternal() && isset($subjects[$edge->source])
+                && !$mood->accepts($objects->matches(static fn (): string => $edge->target))
+            ) {
+                $violations[] = new ExternalDependencyViolation($rule, $edge, $mood);
+            }
+        }
+
+        return $violations;
     }
 }
