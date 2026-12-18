@@ -22,6 +22,28 @@ final readonly class ProjectContext
             $this->cache->clear();
         }
 
-        return (new ProjectAnalyzer())->analyze($this->location, $this->options, $this->cache);
+        $analysis = (new ProjectAnalyzer())->analyze($this->location, $this->options, $this->cache);
+        $logger = $options?->logger;
+        if ($logger !== null) {
+            foreach ($analysis->diagnostics as $diagnostic) {
+                $logger->log('extraction.diagnostic', [
+                    'code' => $diagnostic->code->value,
+                    'path' => $diagnostic->location->path,
+                    'line' => $diagnostic->location->line,
+                    'kind' => $diagnostic->kind->value,
+                ]);
+            }
+            foreach ($analysis->factsByFile as $facts) {
+                foreach ($facts->suppressed as $reference) {
+                    $logger->log('extraction.reference-ignored', [
+                        'path' => $reference->location->path,
+                        'line' => $reference->location->line,
+                        'kind' => $reference->kind->value,
+                    ]);
+                }
+            }
+        }
+
+        return $analysis;
     }
 }
