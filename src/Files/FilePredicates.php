@@ -32,6 +32,11 @@ final readonly class FilePredicates
         return $this->property('files.be-in-path', Matcher::path(...$patterns));
     }
 
+    public function dependOnFiles(): FileDependencyRule
+    {
+        return new FileDependencyRule($this->subjects, $this->mood);
+    }
+
     private function property(string $id, Matcher $matcher): FileRule
     {
         $rule = new RuleMetadata($id);

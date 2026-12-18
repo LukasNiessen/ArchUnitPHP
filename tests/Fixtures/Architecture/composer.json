@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/architecture",
+    "autoload": {"psr-4": {"App\\": "src"}}
+}

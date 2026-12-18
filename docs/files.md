@@ -1,0 +1,28 @@
+# File rules
+
+Use the fluent API from an ordinary PHP test. `check()` returns a list of violations. An empty
+list indicates that the rule passed. Invalid input or incomplete analysis raises an exception.
+
+```php
+use ArchUnitPHP\ArchUnit;
+
+$rule = ArchUnit::projectFiles()
+    ->inFolder('src/Api/**')
+    ->shouldNot()->dependOnFiles()->inFolder('src/Infrastructure/**');
+$violations = $rule->check();
+```
+
+Selectors accept alternative patterns in one call and combine consecutive calls with AND. `inFile`
+matches an exact project-relative identity. Each of `haveName`, `beInFolder`, and `beInPath` tests
+the corresponding file name, parent directory, or full path and produces a violation per mismatch.
+See [selector patterns](patterns.md).
+
+The positive file dependency rule requires every direct internal dependency of the selected files
+to match its object selector. The negated form forbids matching dependencies. Dependencies within
+the same file are excluded. The object selector is required. An object pattern with zero matches
+is an empty allowlist in a positive rule and an empty denylist in a negative rule. Files with no
+direct dependencies satisfy either form. An empty subject selection produces a violation unless
+`CheckOptions(allowEmptyTests: true)` is provided.
+
+By default, unresolved evidence from selected source files prevents a passing dependency check.
+Use `ExtractionStrictness::Permissive` when you deliberately want to check only known edges.
