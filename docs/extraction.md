@@ -88,3 +88,14 @@ The directive must uniquely match a reference of the specified kind and target o
 Other references and declarations are preserved. Malformed, orphaned, and ambiguous directives
 produce diagnostics. Dynamic references stay visible because their targets are unknown. Suppressed
 references retain their source location for audit, including through the check logger.
+
+## Analysis cache
+
+Rules derived from one project selector share an analysis cache. Each check verifies the current
+source bytes and discovered paths, Composer manifest data, analysis options, and checking runtime.
+It also verifies installed package metadata, source snapshots for packages used in resolution, and
+the results of include lookups. A change to any of these inputs rebuilds the graph. Changes outside
+the analyzed scope can invalidate an include result when they affect its lookup.
+
+Independent project contexts own independent caches. Pass `new CheckOptions(clearGraphCache: true)`
+to refresh the analysis explicitly. Failed analyses never replace successful cache entries.

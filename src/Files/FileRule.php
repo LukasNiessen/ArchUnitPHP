@@ -31,7 +31,7 @@ final readonly class FileRule implements Checkable
     public function check(?CheckOptions $options = null): array
     {
         $options ??= new CheckOptions();
-        $analysis = $this->subjects->project->analyze();
+        $analysis = $this->subjects->project->analyze($options);
         if ($options->logger !== null) {
             foreach ($analysis->diagnostics as $diagnostic) {
                 $options->logger->log('extraction.diagnostic', [

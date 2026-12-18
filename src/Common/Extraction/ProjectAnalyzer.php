@@ -14,6 +14,7 @@ use ArchUnitPHP\Common\Projection\ImportKind;
 use ArchUnitPHP\Common\Projection\TargetKind;
 use ArchUnitPHP\Common\Source\ProjectLocator;
 use ArchUnitPHP\Common\Source\SourceLocation;
+use ArchUnitPHP\Common\Source\SourceSnapshot;
 use Generator;
 use InvalidArgumentException;
 
@@ -27,19 +28,32 @@ final readonly class ProjectAnalyzer
         $this->extractor = new AstExtractor();
     }
 
-    public function analyze(?string $location = null, ?AnalysisOptions $options = null): ProjectAnalysis
-    {
+    public function analyze(
+        ?string $location = null,
+        ?AnalysisOptions $options = null,
+        ?GraphCache $cache = null,
+    ): ProjectAnalysis {
+        clearstatcache(true);
         $options ??= new AnalysisOptions();
         $source = (new ProjectLocator())->locate($location, $options->sourceRoots, $options->includeDev);
+        $snapshot = SourceSnapshot::capture($source);
+        $includes = new IncludeResolver($source, $options->workingDirectory, $options->includePath);
+        $packages = new InstalledPackages($source, $this->extractor);
+        $extensions = get_loaded_extensions();
+        sort($extensions, SORT_STRING);
+        $key = hash('sha256', serialize([$snapshot->fingerprint, $options, PHP_VERSION, $extensions]));
+        $cached = $cache?->find($key, $packages, $includes);
+        if ($cached !== null) {
+            return $cached;
+        }
+
         $facts = [];
-        foreach ($source->paths() as $path) {
-            $facts[$path] = $this->extractor->extract($path, $source->read($path));
+        foreach ($snapshot->contents as $path => $contents) {
+            $facts[$path] = $this->extractor->extract($path, $contents);
         }
 
         $autoload = new ComposerAutoloadIndex($source->manifest, $facts, $options->includeDev);
         $symbols = new SymbolResolver($facts, $autoload);
-        $includes = new IncludeResolver($source, $options->workingDirectory, $options->includePath);
-        $packages = new InstalledPackages($source, $this->extractor);
         $targets = new TargetClassifier(PlatformSymbols::fromRuntime(), $packages);
 
         $diagnostics = [];
@@ -51,15 +65,20 @@ final readonly class ProjectAnalyzer
                 $declaration->name,
             );
         }
-        $graph = new Graph($this->edges($facts, $symbols, $includes, $targets, $diagnostics));
+        $includeResults = [];
+        $graph = new Graph($this->edges($facts, $symbols, $includes, $targets, $diagnostics, $includeResults));
         usort($diagnostics, static fn (AnalysisDiagnostic $a, AnalysisDiagnostic $b): int => $a->compare($b));
 
-        return new ProjectAnalysis($source, $facts, $graph, $diagnostics);
+        $analysis = new ProjectAnalysis($source, $facts, $graph, $diagnostics);
+        $cache?->remember(new CachedAnalysis($analysis, $key, $packages, $includeResults));
+
+        return $analysis;
     }
 
     /**
      * @param array<string, FileFacts> $facts
      * @param list<AnalysisDiagnostic> $diagnostics
+     * @param list<IncludeResolution> $includeResults
      * @return Generator<int, Edge>
      */
     private function edges(
@@ -68,6 +87,7 @@ final readonly class ProjectAnalyzer
         IncludeResolver $includes,
         TargetClassifier $targets,
         array &$diagnostics,
+        array &$includeResults,
     ): Generator {
         foreach ($facts as $path => $file) {
             yield new Edge($path, $path, TargetKind::InternalFile, [new DependencyEvidence(ImportKind::Self)]);
@@ -76,7 +96,9 @@ final readonly class ProjectAnalyzer
                 yield $this->edge($reference->location, $reference->importKind, $target, $diagnostics);
             }
             foreach ($file->includes as $reference) {
-                $target = $targets->include($includes->resolve($reference));
+                $resolution = $includes->resolve($reference);
+                $includeResults[] = $resolution;
+                $target = $targets->include($resolution);
                 yield $this->edge($reference->location, $reference->kind, $target, $diagnostics);
             }
             foreach ($file->diagnostics as $diagnostic) {

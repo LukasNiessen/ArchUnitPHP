@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Extraction;
 
+use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\Source\AutoloadPaths;
 use ArchUnitPHP\Common\Source\ProjectLocator;
+use ArchUnitPHP\Common\Source\SourceSnapshot;
 
 /** @internal */
 final class InstalledPackage
 {
     private ?ComposerAutoloadIndex $index = null;
+    private ?string $fingerprint = null;
 
     /** @var array<string, true> */
     private array $fileSymbols = [];
@@ -33,6 +36,21 @@ final class InstalledPackage
 
         return isset($this->fileSymbols[$kind->key($name)])
             || ($kind === SymbolKind::Type && $index->lookup($name)->status === AutoloadStatus::Found);
+    }
+
+    public function isFresh(): bool
+    {
+        if ($this->fingerprint === null) {
+            return true;
+        }
+
+        try {
+            $project = (new ProjectLocator())->locate($this->absolute, includeDev: false);
+
+            return SourceSnapshot::capture($project)->fingerprint === $this->fingerprint;
+        } catch (TechnicalError) {
+            return false;
+        }
     }
 
     private function mayLoad(SymbolKind $kind, string $name): bool
@@ -63,9 +81,10 @@ final class InstalledPackage
     private function analyze(AstExtractor $extractor): ComposerAutoloadIndex
     {
         $project = (new ProjectLocator())->locate($this->absolute, includeDev: false);
+        $snapshot = SourceSnapshot::capture($project);
         $facts = [];
-        foreach ($project->paths() as $path) {
-            $facts[$path] = $extractor->extract($path, $project->read($path));
+        foreach ($snapshot->contents as $path => $source) {
+            $facts[$path] = $extractor->extract($path, $source);
         }
 
         $index = new ComposerAutoloadIndex($project->manifest, $facts, includeDev: false);
@@ -77,6 +96,8 @@ final class InstalledPackage
                 }
             }
         }
+
+        $this->fingerprint = $snapshot->fingerprint;
 
         return $index;
     }

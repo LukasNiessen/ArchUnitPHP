@@ -15,6 +15,7 @@ final class InstalledPackages
 {
     /** @var list<InstalledPackage> */
     private array $packages = [];
+    private string $metadataHash = '';
 
     public function __construct(ProjectSource $project, private readonly AstExtractor $extractor)
     {
@@ -73,6 +74,27 @@ final class InstalledPackages
         return $this->sorted($owners);
     }
 
+    public function fingerprint(): string
+    {
+        $directories = array_map(
+            static fn (InstalledPackage $package): array => [$package->name, $package->directory],
+            $this->packages,
+        );
+
+        return hash('sha256', serialize([$this->metadataHash, $directories]));
+    }
+
+    public function isFresh(): bool
+    {
+        foreach ($this->packages as $package) {
+            if (!$package->isFresh()) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /** @return list<string> */
     public function fileOwners(string $path): array
     {
@@ -93,6 +115,7 @@ final class InstalledPackages
         if ($source === false) {
             throw new SourceError('Cannot read installed Composer packages.', $label);
         }
+        $this->metadataHash = hash('sha256', $source);
 
         try {
             $metadata = json_decode($source, true, flags: JSON_THROW_ON_ERROR);
