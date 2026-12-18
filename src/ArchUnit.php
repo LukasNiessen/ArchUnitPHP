@@ -7,6 +7,7 @@ namespace ArchUnitPHP;
 use ArchUnitPHP\Common\Extraction\AnalysisOptions;
 use ArchUnitPHP\Common\Extraction\ProjectContext;
 use ArchUnitPHP\Files\FileSelection;
+use ArchUnitPHP\Namespaces\NamespaceSelection;
 use ArchUnitPHP\Types\TypeSelection;
 
 final class ArchUnit
@@ -29,5 +30,17 @@ final class ArchUnit
     public static function types(?string $location = null, ?AnalysisOptions $options = null): TypeSelection
     {
         return self::projectTypes($location, $options);
+    }
+
+    public static function projectNamespaces(
+        ?string $location = null,
+        ?AnalysisOptions $options = null,
+    ): NamespaceSelection {
+        return NamespaceSelection::forProject(new ProjectContext($location, $options));
+    }
+
+    public static function namespaces(?string $location = null, ?AnalysisOptions $options = null): NamespaceSelection
+    {
+        return self::projectNamespaces($location, $options);
     }
 }

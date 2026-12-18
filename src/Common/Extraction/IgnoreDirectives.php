@@ -77,6 +77,7 @@ final class IgnoreDirectives
             array_values($includes),
             $diagnostics,
             $suppressed,
+            $facts->namespaces,
         );
     }
 

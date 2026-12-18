@@ -33,6 +33,9 @@ final class AstFactsCollector extends NodeVisitorAbstract
     /** @var list<string|null> */
     private array $typeStack = [];
     private int $conditionalDepth = 0;
+    private string $namespace = '';
+    /** @var list<string> */
+    private array $namespaces = [];
 
     public function __construct(private readonly string $path)
     {
@@ -44,7 +47,10 @@ final class AstFactsCollector extends NodeVisitorAbstract
             $this->conditionalDepth++;
         }
 
-        if ($node instanceof Stmt\ClassLike) {
+        if ($node instanceof Stmt\Namespace_) {
+            $this->namespace = $node->name?->toString() ?? '';
+            $this->namespaces[] = $this->namespace;
+        } elseif ($node instanceof Stmt\ClassLike) {
             $this->enterClassLike($node);
         } elseif ($node instanceof Stmt\Use_ || $node instanceof Stmt\GroupUse) {
             $this->imports($node);
@@ -78,6 +84,9 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     public function leaveNode(Node $node): null
     {
+        if ($node instanceof Stmt\Namespace_) {
+            $this->namespace = '';
+        }
         if ($node instanceof Stmt\ClassLike) {
             array_pop($this->typeStack);
         }
@@ -90,7 +99,16 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     public function facts(): FileFacts
     {
-        return new FileFacts($this->declarations, $this->references, $this->includes, $this->diagnostics);
+        $namespaces = array_values(array_unique($this->namespaces === [] ? [''] : $this->namespaces));
+        sort($namespaces, SORT_STRING);
+
+        return new FileFacts(
+            $this->declarations,
+            $this->references,
+            $this->includes,
+            $this->diagnostics,
+            namespaces: $namespaces,
+        );
     }
 
     private function enterClassLike(Stmt\ClassLike $node): void
@@ -189,6 +207,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
                 $importKind,
                 $prefix . $use->name->toString(),
                 $this->location($use),
+                sourceNamespace: $this->namespace,
             );
         }
     }
@@ -275,6 +294,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
             $this->location($node),
             $this->includePath($node->expr),
             $this->sourceType(),
+            $this->namespace,
         );
     }
 
@@ -340,6 +360,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
             $this->location($node),
             $fallback,
             $this->sourceType(),
+            $this->namespace,
         );
     }
 

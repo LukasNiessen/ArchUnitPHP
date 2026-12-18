@@ -141,9 +141,22 @@ final readonly class ProjectAnalyzer
         try {
             $targetType = $reference instanceof SymbolReference && $reference->kind === SymbolKind::Type
                 && $target->kind === TargetKind::InternalFile ? $target->symbol : null;
+            $targetNamespace = null;
+            if ($target->kind === TargetKind::InternalFile && $target->symbol !== null) {
+                $separator = strrpos($target->symbol, '\\');
+                $targetNamespace = $separator === false ? '' : substr($target->symbol, 0, $separator);
+            }
 
             return new Edge($source->path, $target->identity, $target->kind, [
-                new DependencyEvidence($kind, $source->line, $target->symbol, $reference->sourceType, $targetType),
+                new DependencyEvidence(
+                    $kind,
+                    $source->line,
+                    $target->symbol,
+                    $reference->sourceType,
+                    $targetType,
+                    $reference->sourceNamespace,
+                    $targetNamespace,
+                ),
             ]);
         } catch (InvalidArgumentException $error) {
             throw new SourceError(

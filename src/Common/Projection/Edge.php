@@ -72,7 +72,7 @@ final readonly class Edge
     /**
      * @return list<array{
      *     source: string, target: string, kind: string, line: ?int, symbol: ?string,
-     *     sourceType: ?string, targetType: ?string,
+     *     sourceType: ?string, targetType: ?string, sourceNamespace: ?string, targetNamespace: ?string,
      * }>
      */
     public function evidenceFacts(): array
@@ -85,6 +85,8 @@ final readonly class Edge
             'symbol' => $item->symbol,
             'sourceType' => $item->sourceType,
             'targetType' => $item->targetType,
+            'sourceNamespace' => $item->sourceNamespace,
+            'targetNamespace' => $item->targetNamespace,
         ], $this->evidence);
     }
 

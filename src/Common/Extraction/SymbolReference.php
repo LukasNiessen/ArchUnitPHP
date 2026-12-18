@@ -17,6 +17,7 @@ final readonly class SymbolReference
         public SourceLocation $location,
         public ?string $fallbackName = null,
         public ?string $sourceType = null,
+        public string $sourceNamespace = '',
     ) {
     }
 }

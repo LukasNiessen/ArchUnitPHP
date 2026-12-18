@@ -14,6 +14,8 @@ final readonly class DependencyEvidence
         public ?string $symbol = null,
         public ?string $sourceType = null,
         public ?string $targetType = null,
+        public ?string $sourceNamespace = null,
+        public ?string $targetNamespace = null,
     ) {
         if ($line !== null && $line < 1) {
             throw new InvalidArgumentException('A source line must be positive.');
@@ -24,6 +26,11 @@ final readonly class DependencyEvidence
                 throw new InvalidArgumentException('Evidence symbols must be non-empty UTF-8 strings.');
             }
         }
+        foreach ([$sourceNamespace, $targetNamespace] as $name) {
+            if ($name !== null && (str_contains($name, "\0") || preg_match('//u', $name) !== 1)) {
+                throw new InvalidArgumentException('Evidence namespaces must be valid UTF-8 strings.');
+            }
+        }
     }
 
     public function compare(self $other): int
@@ -32,6 +39,10 @@ final readonly class DependencyEvidence
             ?: (($this->line ?? 0) <=> ($other->line ?? 0))
             ?: strcmp($this->symbol ?? '', $other->symbol ?? '')
             ?: strcmp($this->sourceType ?? '', $other->sourceType ?? '')
-            ?: strcmp($this->targetType ?? '', $other->targetType ?? '');
+            ?: strcmp($this->targetType ?? '', $other->targetType ?? '')
+            ?: (($this->sourceNamespace === null) <=> ($other->sourceNamespace === null))
+            ?: strcmp($this->sourceNamespace ?? '', $other->sourceNamespace ?? '')
+            ?: (($this->targetNamespace === null) <=> ($other->targetNamespace === null))
+            ?: strcmp($this->targetNamespace ?? '', $other->targetNamespace ?? '');
     }
 }

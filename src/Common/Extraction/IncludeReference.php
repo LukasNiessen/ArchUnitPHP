@@ -14,6 +14,7 @@ final readonly class IncludeReference
         public SourceLocation $location,
         public ?IncludePath $path,
         public ?string $sourceType = null,
+        public string $sourceNamespace = '',
     ) {
     }
 }

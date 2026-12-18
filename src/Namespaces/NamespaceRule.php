@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ArchUnitPHP\Namespaces;
+
+use ArchUnitPHP\Common\Assertion\RuleMetadata;
+use ArchUnitPHP\Common\Assertion\Violation;
+use ArchUnitPHP\Common\Extraction\DependencyCompleteness;
+use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
+use ArchUnitPHP\Common\FluentApi\Checkable;
+use ArchUnitPHP\Common\FluentApi\CheckOptions;
+use ArchUnitPHP\Common\FluentApi\SelectionCheck;
+use Closure;
+
+final readonly class NamespaceRule implements Checkable
+{
+    /**
+     * @internal
+     * @param Closure(list<string>, list<NamespaceInfo>, ProjectAnalysis, CheckOptions): list<Violation> $gather
+     */
+    public function __construct(
+        private NamespaceSelection $subjects,
+        private RuleMetadata $rule,
+        private Closure $gather,
+        private bool $violationIsConclusive = true,
+    ) {
+    }
+
+    public function check(?CheckOptions $options = null): array
+    {
+        $options ??= new CheckOptions();
+        $analysis = $this->subjects->project->analyze($options);
+        $all = NamespaceInfo::collect($analysis);
+        $subjects = $this->subjects->selectedNamespaces($all);
+
+        return SelectionCheck::evaluate(
+            $subjects,
+            $this->rule,
+            $options,
+            function (array $selected) use ($all, $analysis, $options): array {
+                $names = array_map(static fn (NamespaceInfo $info): string => $info->name, $selected);
+                $files = array_merge(...array_map(static fn (NamespaceInfo $info): array => $info->files, $selected));
+                $violations = ($this->gather)($names, $all, $analysis, $options);
+                DependencyCompleteness::requireKnown(
+                    $analysis,
+                    $files,
+                    $options->strictness,
+                    $this->violationIsConclusive && $violations !== [],
+                );
+
+                return $violations;
+            },
+        );
+    }
+}
