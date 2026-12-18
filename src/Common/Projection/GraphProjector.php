@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Projection;
 
+use Generator;
+use LogicException;
+
 final class GraphProjector
 {
     /** @param list<string> $labels */
@@ -31,21 +34,28 @@ final class GraphProjector
     /** @param callable(Edge): ?MappedEdge $map */
     public static function project(Graph $graph, callable $map, bool $includeSelfEdges = false): ProjectedGraph
     {
+        return self::projectMapped(self::mappings($graph, $map), $includeSelfEdges, omitRawSelfEdges: true);
+    }
+
+    /**
+     * @param iterable<array{MappedEdge, Edge}> $mappings
+     * @internal Supports projections that split file evidence between semantic endpoints.
+     */
+    public static function projectMapped(
+        iterable $mappings,
+        bool $includeSelfEdges = false,
+        bool $omitRawSelfEdges = false,
+    ): ProjectedGraph {
         $labels = [];
         $grouped = [];
-        foreach ($graph as $edge) {
-            $mapped = $map($edge);
-            if ($mapped === null) {
-                continue;
-            }
-
+        foreach ($mappings as [$mapped, $edge]) {
             // Prefix array keys to preserve labels such as the strings "1" and "01".
             $source = "\0" . $mapped->sourceLabel;
             $target = "\0" . $mapped->targetLabel;
             $labels[$source] = $mapped->sourceLabel;
             $labels[$target] = $mapped->targetLabel;
 
-            if ($includeSelfEdges || (!$edge->isSelfEdge() && $source !== $target)) {
+            if ($includeSelfEdges || ($source !== $target && (!$omitRawSelfEdges || !$edge->isSelfEdge()))) {
                 $grouped[$source][$target][] = $edge;
             }
         }
@@ -57,7 +67,11 @@ final class GraphProjector
         foreach ($grouped as $source => $byTarget) {
             ksort($byTarget, SORT_STRING);
             foreach ($byTarget as $target => $evidence) {
-                $edge = new ProjectedEdge($labels[$source], $labels[$target], $evidence);
+                $originals = (new Graph($evidence))->edges;
+                if ($originals === []) {
+                    throw new LogicException('A projected dependency must retain original evidence.');
+                }
+                $edge = new ProjectedEdge($labels[$source], $labels[$target], $originals);
                 $edges[] = $edge;
                 $incoming[$target][] = $edge;
                 $outgoing[$source][] = $edge;
@@ -71,5 +85,19 @@ final class GraphProjector
         }
 
         return new ProjectedGraph($nodes, $edges);
+    }
+
+    /**
+     * @param callable(Edge): ?MappedEdge $map
+     * @return Generator<int, array{MappedEdge, Edge}>
+     */
+    private static function mappings(Graph $graph, callable $map): Generator
+    {
+        foreach ($graph as $edge) {
+            $mapped = $map($edge);
+            if ($mapped !== null) {
+                yield [$mapped, $edge];
+            }
+        }
     }
 }

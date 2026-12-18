@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/types",
+    "autoload": {"psr-4": {"FixtureTypes\\": "src"}}
+}

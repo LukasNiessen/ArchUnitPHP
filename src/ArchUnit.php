@@ -7,6 +7,7 @@ namespace ArchUnitPHP;
 use ArchUnitPHP\Common\Extraction\AnalysisOptions;
 use ArchUnitPHP\Common\Extraction\ProjectContext;
 use ArchUnitPHP\Files\FileSelection;
+use ArchUnitPHP\Types\TypeSelection;
 
 final class ArchUnit
 {
@@ -18,5 +19,15 @@ final class ArchUnit
     public static function files(?string $location = null, ?AnalysisOptions $options = null): FileSelection
     {
         return self::projectFiles($location, $options);
+    }
+
+    public static function projectTypes(?string $location = null, ?AnalysisOptions $options = null): TypeSelection
+    {
+        return TypeSelection::forProject(new ProjectContext($location, $options));
+    }
+
+    public static function types(?string $location = null, ?AnalysisOptions $options = null): TypeSelection
+    {
+        return self::projectTypes($location, $options);
     }
 }

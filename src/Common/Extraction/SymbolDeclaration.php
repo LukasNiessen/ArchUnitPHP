@@ -12,6 +12,7 @@ final readonly class SymbolDeclaration
         public DeclarationKind $kind,
         public string $name,
         public SourceLocation $location,
+        public ?TypeDeclarationDetails $typeDetails = null,
     ) {
     }
 }

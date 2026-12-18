@@ -13,7 +13,6 @@ use ArchUnitPHP\Common\Projection\Graph;
 use ArchUnitPHP\Common\Projection\ImportKind;
 use ArchUnitPHP\Common\Projection\TargetKind;
 use ArchUnitPHP\Common\Source\ProjectLocator;
-use ArchUnitPHP\Common\Source\SourceLocation;
 use ArchUnitPHP\Common\Source\SourceSnapshot;
 use Generator;
 use InvalidArgumentException;
@@ -57,6 +56,18 @@ final readonly class ProjectAnalyzer
         $targets = new TargetClassifier(PlatformSymbols::fromRuntime(), $packages);
 
         $diagnostics = [];
+        foreach ($facts as $file) {
+            foreach ($file->declarations as $declaration) {
+                if ($declaration->typeDetails?->conditional === true) {
+                    $diagnostics[] = new AnalysisDiagnostic(
+                        DiagnosticCode::ConditionalDeclaration,
+                        $declaration->location,
+                        ImportKind::Declaration,
+                        $declaration->name,
+                    );
+                }
+            }
+        }
         foreach ($symbols->duplicateDeclarations() as $declaration) {
             $diagnostics[] = new AnalysisDiagnostic(
                 DiagnosticCode::DuplicateDeclaration,
@@ -93,13 +104,13 @@ final readonly class ProjectAnalyzer
             yield new Edge($path, $path, TargetKind::InternalFile, [new DependencyEvidence(ImportKind::Self)]);
             foreach ($file->references as $reference) {
                 $target = $targets->symbol($symbols->resolve($reference));
-                yield $this->edge($reference->location, $reference->importKind, $target, $diagnostics);
+                yield $this->edge($reference, $target, $diagnostics);
             }
             foreach ($file->includes as $reference) {
                 $resolution = $includes->resolve($reference);
                 $includeResults[] = $resolution;
                 $target = $targets->include($resolution);
-                yield $this->edge($reference->location, $reference->kind, $target, $diagnostics);
+                yield $this->edge($reference, $target, $diagnostics);
             }
             foreach ($file->diagnostics as $diagnostic) {
                 $diagnostics[] = $diagnostic;
@@ -112,11 +123,12 @@ final readonly class ProjectAnalyzer
 
     /** @param list<AnalysisDiagnostic> $diagnostics */
     private function edge(
-        SourceLocation $source,
-        ImportKind $kind,
+        SymbolReference|IncludeReference $reference,
         DependencyTarget $target,
         array &$diagnostics,
     ): Edge {
+        $source = $reference->location;
+        $kind = $reference instanceof SymbolReference ? $reference->importKind : $reference->kind;
         if ($target->diagnostic !== null) {
             $diagnostics[] = new AnalysisDiagnostic(
                 $target->diagnostic,
@@ -127,8 +139,11 @@ final readonly class ProjectAnalyzer
         }
 
         try {
+            $targetType = $reference instanceof SymbolReference && $reference->kind === SymbolKind::Type
+                && $target->kind === TargetKind::InternalFile ? $target->symbol : null;
+
             return new Edge($source->path, $target->identity, $target->kind, [
-                new DependencyEvidence($kind, $source->line, $target->symbol),
+                new DependencyEvidence($kind, $source->line, $target->symbol, $reference->sourceType, $targetType),
             ]);
         } catch (InvalidArgumentException $error) {
             throw new SourceError(

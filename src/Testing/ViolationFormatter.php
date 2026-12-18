@@ -7,6 +7,7 @@ namespace ArchUnitPHP\Testing;
 use ArchUnitPHP\Common\Assertion\EmptyTestViolation;
 use ArchUnitPHP\Common\Assertion\CycleViolation;
 use ArchUnitPHP\Common\Assertion\MissingCycleViolation;
+use ArchUnitPHP\Common\Assertion\ProjectedDependencyViolation;
 use ArchUnitPHP\Common\Assertion\Violation;
 use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\Error\UserError;
@@ -72,6 +73,12 @@ final class ViolationFormatter
                 $violation->mood,
                 [$violation->dependency],
             ),
+            $violation instanceof ProjectedDependencyViolation => self::safe($violation->dependency->sourceLabel)
+                . ' ' . self::dependencyText(
+                    self::safe($violation->dependency->targetLabel),
+                    $violation->mood,
+                    $violation->dependency->cumulatedEdges,
+                ),
             $violation instanceof FilePropertyViolation => self::property($violation),
             $violation instanceof CustomFileViolation => self::safe($violation->message)
                 . ($violation->mood === RuleMood::ShouldNot ? ' (forbidden predicate matched)' : ''),

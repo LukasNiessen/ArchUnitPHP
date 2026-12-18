@@ -12,13 +12,17 @@ final readonly class DependencyEvidence
         public ImportKind $kind,
         public ?int $line = null,
         public ?string $symbol = null,
+        public ?string $sourceType = null,
+        public ?string $targetType = null,
     ) {
         if ($line !== null && $line < 1) {
             throw new InvalidArgumentException('A source line must be positive.');
         }
 
-        if ($symbol !== null && ($symbol === '' || str_contains($symbol, "\0") || preg_match('//u', $symbol) !== 1)) {
-            throw new InvalidArgumentException('Evidence symbols must be non-empty UTF-8 strings.');
+        foreach ([$symbol, $sourceType, $targetType] as $name) {
+            if ($name !== null && ($name === '' || str_contains($name, "\0") || preg_match('//u', $name) !== 1)) {
+                throw new InvalidArgumentException('Evidence symbols must be non-empty UTF-8 strings.');
+            }
         }
     }
 
@@ -26,6 +30,8 @@ final readonly class DependencyEvidence
     {
         return strcmp($this->kind->value, $other->kind->value)
             ?: (($this->line ?? 0) <=> ($other->line ?? 0))
-            ?: strcmp($this->symbol ?? '', $other->symbol ?? '');
+            ?: strcmp($this->symbol ?? '', $other->symbol ?? '')
+            ?: strcmp($this->sourceType ?? '', $other->sourceType ?? '')
+            ?: strcmp($this->targetType ?? '', $other->targetType ?? '');
     }
 }

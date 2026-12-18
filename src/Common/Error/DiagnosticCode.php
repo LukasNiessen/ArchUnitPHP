@@ -9,6 +9,7 @@ enum DiagnosticCode: string
     case UnresolvedSymbol = 'unresolved-symbol';
     case AmbiguousSymbol = 'ambiguous-symbol';
     case DuplicateDeclaration = 'duplicate-declaration';
+    case ConditionalDeclaration = 'conditional-declaration';
     case CaseMismatch = 'case-mismatch';
     case DynamicClass = 'dynamic-class';
     case DynamicCall = 'dynamic-call';

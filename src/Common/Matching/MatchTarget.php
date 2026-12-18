@@ -11,6 +11,10 @@ enum MatchTarget
     case Path;
     case Namespace;
     case TypeName;
+    case TypeKind;
+    case Attribute;
+    case ExtendedType;
+    case ImplementedType;
 
     public function compile(Pattern|string $pattern): Pattern
     {
@@ -39,7 +43,9 @@ enum MatchTarget
 
     private function isPhpName(): bool
     {
-        return $this === self::Namespace || $this === self::TypeName;
+        return in_array($this, [
+            self::Namespace, self::TypeName, self::Attribute, self::ExtendedType, self::ImplementedType,
+        ], true);
     }
 
     private static function normalizePhpName(string $value): string

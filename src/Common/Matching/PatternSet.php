@@ -21,12 +21,23 @@ final readonly class PatternSet
         return new self([...$this->matchers, Matcher::for($target, ...$patterns)]);
     }
 
-    /** @param callable(MatchTarget): ?string $valueFor Provides a file path or a PHP name for each target. */
+    /** @param callable(MatchTarget): (string|list<string>|null) $valueFor */
     public function matches(callable $valueFor): bool
     {
         foreach ($this->matchers as $matcher) {
             $value = $valueFor($matcher->target);
-            if ($value === null || !$matcher->matches($value)) {
+            if ($value === null) {
+                return false;
+            }
+            $candidates = is_array($value) ? $value : [$value];
+            $matched = false;
+            foreach ($candidates as $candidate) {
+                if ($matcher->matches($candidate)) {
+                    $matched = true;
+                    break;
+                }
+            }
+            if (!$matched) {
                 return false;
             }
         }

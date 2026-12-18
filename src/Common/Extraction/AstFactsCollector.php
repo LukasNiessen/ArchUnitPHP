@@ -32,6 +32,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     /** @var list<string|null> */
     private array $typeStack = [];
+    private int $conditionalDepth = 0;
 
     public function __construct(private readonly string $path)
     {
@@ -39,6 +40,10 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
     public function enterNode(Node $node): null
     {
+        if (self::runtimeScope($node)) {
+            $this->conditionalDepth++;
+        }
+
         if ($node instanceof Stmt\ClassLike) {
             $this->enterClassLike($node);
         } elseif ($node instanceof Stmt\Use_ || $node instanceof Stmt\GroupUse) {
@@ -76,6 +81,9 @@ final class AstFactsCollector extends NodeVisitorAbstract
         if ($node instanceof Stmt\ClassLike) {
             array_pop($this->typeStack);
         }
+        if (self::runtimeScope($node)) {
+            $this->conditionalDepth--;
+        }
 
         return null;
     }
@@ -97,7 +105,12 @@ final class AstFactsCollector extends NodeVisitorAbstract
         };
 
         if ($name !== null) {
-            $this->declare($declaration, $name, $node);
+            $this->declarations[] = new SymbolDeclaration(
+                $declaration,
+                $name,
+                $this->location($node),
+                $this->typeDetails($node),
+            );
         }
 
         if ($node instanceof Stmt\Class_ && $node->extends !== null) {
@@ -115,6 +128,49 @@ final class AstFactsCollector extends NodeVisitorAbstract
                 $this->reference($interface, ImportKind::Implementation);
             }
         }
+    }
+
+    private function typeDetails(Stmt\ClassLike $node): TypeDeclarationDetails
+    {
+        $attributes = [];
+        foreach ($node->attrGroups as $group) {
+            foreach ($group->attrs as $attribute) {
+                $attributes[] = self::className($attribute->name);
+            }
+        }
+
+        $parents = match (true) {
+            $node instanceof Stmt\Class_ && $node->extends !== null => [$node->extends],
+            $node instanceof Stmt\Interface_ => $node->extends,
+            default => [],
+        };
+        $interfaces = $node instanceof Stmt\Class_ || $node instanceof Stmt\Enum_ ? $node->implements : [];
+
+        return new TypeDeclarationDetails(
+            $attributes,
+            array_values(array_map(self::className(...), $parents)),
+            array_values(array_map(self::className(...), $interfaces)),
+            $this->conditionalDepth > 0,
+        );
+    }
+
+    private static function className(Name $name): string
+    {
+        $resolved = $name->getAttribute('resolvedName');
+
+        return $resolved instanceof Name ? $resolved->toString() : $name->toString();
+    }
+
+    private static function runtimeScope(Node $node): bool
+    {
+        return $node instanceof Node\FunctionLike
+            || $node instanceof Stmt\If_
+            || $node instanceof Stmt\Switch_
+            || $node instanceof Stmt\For_
+            || $node instanceof Stmt\Foreach_
+            || $node instanceof Stmt\While_
+            || $node instanceof Stmt\Do_
+            || $node instanceof Stmt\TryCatch;
     }
 
     private function imports(Stmt\Use_|Stmt\GroupUse $node): void

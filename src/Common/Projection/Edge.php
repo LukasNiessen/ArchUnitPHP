@@ -69,7 +69,12 @@ final readonly class Edge
         return $this->source . "\0" . $this->target . "\0" . $this->targetKind->value;
     }
 
-    /** @return list<array{source: string, target: string, kind: string, line: ?int, symbol: ?string}> */
+    /**
+     * @return list<array{
+     *     source: string, target: string, kind: string, line: ?int, symbol: ?string,
+     *     sourceType: ?string, targetType: ?string,
+     * }>
+     */
     public function evidenceFacts(): array
     {
         return array_map(fn (DependencyEvidence $item): array => [
@@ -78,6 +83,8 @@ final readonly class Edge
             'kind' => $item->kind->value,
             'line' => $item->line,
             'symbol' => $item->symbol,
+            'sourceType' => $item->sourceType,
+            'targetType' => $item->targetType,
         ], $this->evidence);
     }
 
