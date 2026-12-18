@@ -13,6 +13,7 @@ use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\Projection\Edge;
 use ArchUnitPHP\Files\Assertion\ExternalDependencyViolation;
+use ArchUnitPHP\Files\Assertion\CustomFileViolation;
 use ArchUnitPHP\Files\Assertion\FileDependencyViolation;
 use ArchUnitPHP\Files\Assertion\FilePropertyViolation;
 
@@ -72,6 +73,8 @@ final class ViolationFormatter
                 [$violation->dependency],
             ),
             $violation instanceof FilePropertyViolation => self::property($violation),
+            $violation instanceof CustomFileViolation => self::safe($violation->message)
+                . ($violation->mood === RuleMood::ShouldNot ? ' (forbidden predicate matched)' : ''),
             $violation instanceof CycleViolation => 'dependency cycle ' . implode(' -> ', array_map(
                 self::safe(...),
                 $violation->cycle->path,

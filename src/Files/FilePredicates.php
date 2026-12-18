@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Files;
 
 use ArchUnitPHP\Common\Assertion\RuleMetadata;
+use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Extraction\DependencyCompleteness;
 use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
@@ -77,6 +78,39 @@ final readonly class FilePredicates
                 DependencyCompleteness::requireKnown($analysis, $files, $options->strictness, $provenFailure);
 
                 return $violations;
+            },
+        );
+    }
+
+    /** @param callable(FileInfo): mixed $condition Must return a boolean. */
+    public function adhereTo(callable $condition, string $message): FileRule
+    {
+        if (trim($message) === '' || preg_match('//u', $message) !== 1 || str_contains($message, "\0")) {
+            throw new UserError('A custom predicate requires a non-empty UTF-8 message.');
+        }
+
+        $rule = new RuleMetadata('files.adhere-to');
+        $mood = $this->mood;
+
+        return new FileRule(
+            $this->subjects,
+            $rule,
+            static function (
+                array $files,
+                ProjectedGraph $graph,
+                ProjectAnalysis $analysis,
+            ) use (
+                $condition,
+                $message,
+                $rule,
+                $mood,
+            ): array {
+                $infos = array_map(
+                    static fn (string $path): FileInfo => new FileInfo($path, $analysis->sourceContents[$path]),
+                    $files,
+                );
+
+                return FileAssertions::gatherCustomViolations($infos, $condition, $message, $rule, $mood);
             },
         );
     }

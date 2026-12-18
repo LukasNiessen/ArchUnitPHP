@@ -15,6 +15,9 @@ use ArchUnitPHP\Common\Projection\CycleWitness;
 use ArchUnitPHP\Common\Projection\Graph;
 use ArchUnitPHP\Common\Projection\GraphCycles;
 use ArchUnitPHP\Common\Projection\ProjectedGraph;
+use ArchUnitPHP\Files\FileInfo;
+use ArchUnitPHP\Files\FilePredicateError;
+use Throwable;
 
 final class FileAssertions
 {
@@ -111,6 +114,36 @@ final class FileAssertions
                 && !$mood->accepts($objects->matches(static fn (): string => $edge->target))
             ) {
                 $violations[] = new ExternalDependencyViolation($rule, $edge, $mood);
+            }
+        }
+
+        return $violations;
+    }
+
+    /**
+     * @param list<FileInfo> $files
+     * @param callable(FileInfo): mixed $condition Must return bool.
+     * @return list<CustomFileViolation>
+     */
+    public static function gatherCustomViolations(
+        array $files,
+        callable $condition,
+        string $message,
+        RuleMetadata $rule,
+        RuleMood $mood,
+    ): array {
+        $violations = [];
+        foreach ($files as $file) {
+            try {
+                $result = $condition($file);
+            } catch (Throwable $error) {
+                throw new FilePredicateError('The custom file predicate threw an exception.', $file->path, $error);
+            }
+            if (!is_bool($result)) {
+                throw new FilePredicateError('The custom file predicate must return a boolean.', $file->path);
+            }
+            if (!$mood->accepts($result)) {
+                $violations[] = new CustomFileViolation($rule, $file, $message, $mood);
             }
         }
 

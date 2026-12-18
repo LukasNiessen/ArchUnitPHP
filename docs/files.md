@@ -66,3 +66,10 @@ Modules use Composer package names, `php` for the core runtime, and `ext-*` for 
 patterns apply to the full identity and use the standard glob or regex semantics. Missing or
 unresolved symbols remain analysis diagnostics. Violations contain the module identity, kind,
 and the PHP reference evidence.
+
+Supply a pure `callable(FileInfo): bool` and an explanatory message to `adhereTo()`. The immutable
+`ArchUnitPHP\Files\FileInfo` contains the exact analyzed source `content`, project-relative `path`,
+file `name` without its `extension`, parent `directory`, and `linesOfCode` (nonblank physical
+lines). The callable runs once per matching file during a check. Either mood can be used.
+An invalid return value or callback exception is a `FilePredicateError`. Violation reports include
+the message and file metadata without including the source contents.

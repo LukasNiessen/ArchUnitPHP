@@ -13,12 +13,14 @@ final readonly class ProjectAnalysis
 {
     /**
      * @param array<string, FileFacts> $factsByFile
+     * @param array<string, string> $sourceContents
      * @param list<AnalysisDiagnostic> $diagnostics
      */
     public function __construct(
         public ProjectSource $source,
         public array $factsByFile,
         public Graph $graph,
+        public array $sourceContents,
         public array $diagnostics = [],
     ) {
     }

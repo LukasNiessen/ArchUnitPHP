@@ -69,7 +69,7 @@ final readonly class ProjectAnalyzer
         $graph = new Graph($this->edges($facts, $symbols, $includes, $targets, $diagnostics, $includeResults));
         usort($diagnostics, static fn (AnalysisDiagnostic $a, AnalysisDiagnostic $b): int => $a->compare($b));
 
-        $analysis = new ProjectAnalysis($source, $facts, $graph, $diagnostics);
+        $analysis = new ProjectAnalysis($source, $facts, $graph, $snapshot->contents, $diagnostics);
         $cache?->remember(new CachedAnalysis($analysis, $key, $packages, $includeResults));
 
         return $analysis;
