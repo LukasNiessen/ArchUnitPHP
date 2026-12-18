@@ -17,6 +17,7 @@ use ArchUnitPHP\Files\Assertion\ExternalDependencyViolation;
 use ArchUnitPHP\Files\Assertion\CustomFileViolation;
 use ArchUnitPHP\Files\Assertion\FileDependencyViolation;
 use ArchUnitPHP\Files\Assertion\FilePropertyViolation;
+use ArchUnitPHP\Layers\EmptyLayerViolation;
 
 final class ViolationFormatter
 {
@@ -67,6 +68,8 @@ final class ViolationFormatter
 
         return $prefix . match (true) {
             $violation instanceof EmptyTestViolation => 'No subjects matched the rule selectors.',
+            $violation instanceof EmptyLayerViolation => 'No subjects matched layer '
+                . self::safe($violation->layer) . '.',
             $violation instanceof FileDependencyViolation => self::dependency($violation),
             $violation instanceof ExternalDependencyViolation => self::dependencyText(
                 'external module ' . self::safe($violation->dependency->target),

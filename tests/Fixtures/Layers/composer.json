@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/layers",
+    "autoload": {"psr-4": {"FixtureLayers\\": "src"}}
+}
