@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Files;
 
 use ArchUnitPHP\Common\Extraction\ProjectContext;
+use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\Matching\MatchTarget;
 use ArchUnitPHP\Common\Matching\Pattern;
 use ArchUnitPHP\Common\Matching\PatternSet;
@@ -22,6 +23,16 @@ final readonly class FileSelection
     public static function forProject(ProjectContext $project): self
     {
         return new self($project, PatternSet::all());
+    }
+
+    public function should(): FilePredicates
+    {
+        return new FilePredicates($this, RuleMood::Should);
+    }
+
+    public function shouldNot(): FilePredicates
+    {
+        return new FilePredicates($this, RuleMood::ShouldNot);
     }
 
     /**

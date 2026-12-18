@@ -6,6 +6,7 @@ namespace ArchUnitPHP\Tests\Integration\Files;
 
 use ArchUnitPHP\ArchUnit;
 use ArchUnitPHP\Common\Error\SourceError;
+use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\Projection\GraphMappers;
 use ArchUnitPHP\Common\Projection\GraphProjector;
 use PHPUnit\Framework\TestCase;
@@ -33,5 +34,21 @@ final class FileSelectionTest extends TestCase
 
         $this->expectException(SourceError::class);
         $builder->project->analyze();
+    }
+
+    public function testMoodsReuseTheSelectionAndHaveOppositeSemantics(): void
+    {
+        $selection = ArchUnit::projectFiles()->inFolder('src');
+        $positive = $selection->should();
+        $negative = $selection->shouldNot();
+
+        self::assertSame($selection, $positive->subjects);
+        self::assertSame($selection, $negative->subjects);
+        self::assertSame(RuleMood::Should, $positive->mood);
+        self::assertSame(RuleMood::ShouldNot, $negative->mood);
+        self::assertTrue($positive->mood->accepts(true));
+        self::assertFalse($negative->mood->accepts(true));
+        self::assertTrue($negative->mood->accepts(false));
+        self::assertFalse($positive->mood->accepts(false));
     }
 }
