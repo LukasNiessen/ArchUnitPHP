@@ -47,6 +47,7 @@
             "/.github",
             "/.gitattributes",
             "/.gitignore",
+            "/.phpstan.cache",
             "/.phpunit.cache",
             "/AGENTS.md",
             "/CLA.md",

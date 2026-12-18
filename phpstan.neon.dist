@@ -1,6 +1,7 @@
 parameters:
     level: 10
     phpVersion: 80300
+    tmpDir: .phpstan.cache
     paths:
         - src
         - tests/Unit
