@@ -17,6 +17,26 @@ $violations = $rule->check();
 requires a violation and is useful for negative controls. Both methods accept optional `CheckOptions`.
 The helper works without any testing framework installed.
 
+## Native test runners
+
+PHPUnit 12 uses `assertThat` with the optional native constraint.
+
+```php
+use ArchUnitPHP\Testing\PHPUnit\ArchitectureConstraint;
+
+self::assertThat($rule, new ArchitectureConstraint());
+```
+
+Pest 4 accepts the same constraint through its expectation API.
+
+```php
+expect($rule)->toMatchConstraint(new ArchitectureConstraint());
+```
+
+Pass `expectPassing: false` to the constraint to require violations, or `options:` to configure
+the check. The package's independent assertion helper remains available in standalone PHP.
+See [Pest expectations](https://pestphp.com/docs/expectations#tomatchconstraintconstraint-constraint).
+
 Selectors accept alternative patterns in one call and combine consecutive calls with AND. `inFile`
 matches an exact project-relative identity. Each of `haveName`, `beInFolder`, and `beInPath` tests
 the corresponding file name, parent directory, or full path and produces a violation per mismatch.

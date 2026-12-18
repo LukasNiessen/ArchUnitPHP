@@ -39,4 +39,4 @@ jobs:
         run: composer check
       - name: Install the package in a clean consumer
         shell: pwsh
-        run: ./tests/Integration/package-smoke.ps1
+        run: ./tests/Integration/package-smoke.ps1 -WithPest:('${{ matrix.php }}' -eq '8.3' -and '${{ matrix.os }}' -eq 'ubuntu-24.04')
