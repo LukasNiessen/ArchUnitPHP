@@ -1,0 +1,79 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ArchUnitPHP\Graph;
+
+use ArchUnitPHP\Common\Extraction\ProjectContext;
+use ArchUnitPHP\Common\FluentApi\CheckOptions;
+use ArchUnitPHP\Common\Matching\Pattern;
+use Closure;
+
+final readonly class GraphQuery
+{
+    /** @param list<Closure(GraphSnapshot): GraphSnapshot> $queries */
+    private function __construct(
+        private ProjectContext $project,
+        private SnapshotMetadata $projection,
+        private array $queries,
+    ) {
+    }
+
+    /** @internal */
+    public static function forProject(ProjectContext $project): self
+    {
+        return new self($project, new SnapshotMetadata(), []);
+    }
+
+    public function collapseToFolders(?int $depth = null): self
+    {
+        return new self($this->project, new SnapshotMetadata(SnapshotProjection::Folders, $depth), $this->queries);
+    }
+
+    public function collapseToNamespaces(): self
+    {
+        return new self($this->project, new SnapshotMetadata(SnapshotProjection::Namespaces), $this->queries);
+    }
+
+    public function focus(Pattern|string ...$patterns): self
+    {
+        return $this->withQuery(static fn (GraphSnapshot $graph): GraphSnapshot => $graph->focus(...$patterns));
+    }
+
+    public function reachableFrom(Pattern|string ...$patterns): self
+    {
+        return $this->withQuery(static fn (GraphSnapshot $graph): GraphSnapshot => $graph->reachableFrom(...$patterns));
+    }
+
+    public function dependentsOf(Pattern|string ...$patterns): self
+    {
+        return $this->withQuery(static fn (GraphSnapshot $graph): GraphSnapshot => $graph->dependentsOf(...$patterns));
+    }
+
+    public function excluding(Pattern|string ...$patterns): self
+    {
+        return $this->withQuery(static fn (GraphSnapshot $graph): GraphSnapshot => $graph->excluding(...$patterns));
+    }
+
+    public function snapshot(?CheckOptions $options = null): GraphSnapshot
+    {
+        $analysis = $this->project->analyze($options);
+        $metadata = new SnapshotMetadata(
+            $this->projection->projection,
+            $this->projection->folderDepth,
+            $analysis->diagnostics,
+        );
+        $snapshot = SnapshotProjector::project($analysis, $metadata);
+        foreach ($this->queries as $query) {
+            $snapshot = $query($snapshot);
+        }
+
+        return $snapshot;
+    }
+
+    /** @param Closure(GraphSnapshot): GraphSnapshot $operation */
+    private function withQuery(Closure $operation): self
+    {
+        return new self($this->project, $this->projection, [...$this->queries, $operation]);
+    }
+}

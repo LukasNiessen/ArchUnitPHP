@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ArchUnitPHP\Graph;
+
+use ArchUnitPHP\Common\Error\UserError;
+use ArchUnitPHP\Common\Matching\Matcher;
+use ArchUnitPHP\Common\Matching\Pattern;
+use JsonSerializable;
+
+final readonly class GraphSnapshot implements JsonSerializable
+{
+    /** @var list<SnapshotNode> */
+    public array $nodes;
+    /** @var list<SnapshotEdge> */
+    public array $edges;
+
+    /**
+     * @param list<SnapshotNode> $nodes
+     * @param list<SnapshotEdge> $edges
+     */
+    public function __construct(array $nodes, array $edges, public SnapshotMetadata $metadata = new SnapshotMetadata())
+    {
+        $byId = [];
+        foreach ($nodes as $node) {
+            if (isset($byId[$node->id])) {
+                throw new UserError('Duplicate snapshot node: ' . $node->id);
+            }
+            $byId[$node->id] = $node;
+        }
+        ksort($byId, SORT_STRING);
+        $this->nodes = array_values($byId);
+
+        $grouped = [];
+        foreach ($edges as $edge) {
+            if (!isset($byId[$edge->source], $byId[$edge->target])) {
+                throw new UserError('Snapshot dependencies must connect existing nodes.');
+            }
+            $grouped[$edge->source][$edge->target] ??= [];
+            foreach ($edge->evidence as $original) {
+                $grouped[$edge->source][$edge->target][] = $original;
+            }
+        }
+        ksort($grouped, SORT_STRING);
+        $merged = [];
+        foreach ($grouped as $source => $byTarget) {
+            ksort($byTarget, SORT_STRING);
+            foreach ($byTarget as $target => $evidence) {
+                $merged[] = new SnapshotEdge($source, $target, $evidence);
+            }
+        }
+        $this->edges = $merged;
+    }
+
+    public function focus(Pattern|string ...$patterns): self
+    {
+        $matches = $this->matching(Matcher::path(...$patterns));
+        $selected = $matches;
+        foreach ($this->edges as $edge) {
+            if (isset($matches[$edge->source]) || isset($matches[$edge->target])) {
+                $selected[$edge->source] = $selected[$edge->target] = true;
+            }
+        }
+
+        return $this->induced($selected);
+    }
+
+    public function reachableFrom(Pattern|string ...$patterns): self
+    {
+        return $this->traverse(Matcher::path(...$patterns), false);
+    }
+
+    public function dependentsOf(Pattern|string ...$patterns): self
+    {
+        return $this->traverse(Matcher::path(...$patterns), true);
+    }
+
+    public function excluding(Pattern|string ...$patterns): self
+    {
+        $matches = $this->matching(Matcher::path(...$patterns));
+        $selected = [];
+        foreach ($this->nodes as $node) {
+            if (!isset($matches[$node->id])) {
+                $selected[$node->id] = true;
+            }
+        }
+
+        return $this->induced($selected);
+    }
+
+    /** @return array{metadata: SnapshotMetadata, nodes: list<SnapshotNode>, edges: list<SnapshotEdge>} */
+    public function jsonSerialize(): array
+    {
+        return ['metadata' => $this->metadata, 'nodes' => $this->nodes, 'edges' => $this->edges];
+    }
+
+    /** @return array<string, true> */
+    private function matching(Matcher $matcher): array
+    {
+        $matches = [];
+        foreach ($this->nodes as $node) {
+            if ($matcher->matches($node->label) || $matcher->matches($node->id)) {
+                $matches[$node->id] = true;
+            }
+        }
+
+        return $matches;
+    }
+
+    private function traverse(Matcher $matcher, bool $reverse): self
+    {
+        $seen = $this->matching($matcher);
+        $neighbors = [];
+        foreach ($this->edges as $edge) {
+            if ($reverse) {
+                $neighbors[$edge->target][] = $edge->source;
+            } else {
+                $neighbors[$edge->source][] = $edge->target;
+            }
+        }
+        $queue = array_keys($seen);
+        for ($position = 0; $position < count($queue); $position++) {
+            foreach ($neighbors[$queue[$position]] ?? [] as $neighbor) {
+                if (!isset($seen[$neighbor])) {
+                    $seen[$neighbor] = true;
+                    $queue[] = $neighbor;
+                }
+            }
+        }
+
+        return $this->induced($seen);
+    }
+
+    /** @param array<string, true> $selected */
+    private function induced(array $selected): self
+    {
+        return new self(
+            array_values(array_filter(
+                $this->nodes,
+                static fn (SnapshotNode $node): bool => isset($selected[$node->id]),
+            )),
+            array_values(array_filter($this->edges, static fn (SnapshotEdge $edge): bool => isset(
+                $selected[$edge->source],
+                $selected[$edge->target],
+            ))),
+            $this->metadata,
+        );
+    }
+}
