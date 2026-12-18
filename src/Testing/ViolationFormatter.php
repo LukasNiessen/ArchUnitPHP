@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ArchUnitPHP\Testing;
+
+use ArchUnitPHP\Common\Assertion\EmptyTestViolation;
+use ArchUnitPHP\Common\Assertion\Violation;
+use ArchUnitPHP\Common\Error\TechnicalError;
+use ArchUnitPHP\Common\Error\UserError;
+use ArchUnitPHP\Common\FluentApi\RuleMood;
+use ArchUnitPHP\Files\Assertion\FileDependencyViolation;
+use ArchUnitPHP\Files\Assertion\FilePropertyViolation;
+
+final class ViolationFormatter
+{
+    /** @param list<Violation> $violations */
+    public static function format(array $violations, bool $color = false, ?int $width = null): string
+    {
+        if ($width !== null && $width < 1) {
+            throw new UserError('Report width must be positive.');
+        }
+
+        if ($violations === []) {
+            return 'Architecture check passed.';
+        }
+
+        usort($violations, static fn (Violation $left, Violation $right): int => $left->compare($right));
+        $count = count($violations);
+        $lines = [$count . ' architecture ' . ($count === 1 ? 'violation.' : 'violations.')];
+        $previousRule = null;
+        foreach ($violations as $index => $violation) {
+            if ($violation->rule->id !== $previousRule) {
+                $heading = $violation->rule->id;
+                $lines[] = $color ? "\033[1m$heading\033[0m" : $heading;
+                $previousRule = $heading;
+            }
+
+            $prefix = '  ' . ($index + 1) . '. ';
+            $description = self::describe($violation);
+            $lines[] = $width === null ? $prefix . $description : self::wrap($description, $prefix, $width);
+        }
+
+        return implode("\n", $lines);
+    }
+
+    private static function describe(Violation $violation): string
+    {
+        $location = $violation->location;
+        $prefix = '';
+        if ($location !== null) {
+            $prefix = self::safe($location->path);
+            if ($location->line !== null) {
+                $prefix .= ':' . $location->line;
+                if ($location->column !== null) {
+                    $prefix .= ':' . $location->column;
+                }
+            }
+            $prefix .= ' ';
+        }
+
+        return $prefix . match (true) {
+            $violation instanceof EmptyTestViolation => 'No subjects matched the rule selectors.',
+            $violation instanceof FileDependencyViolation => self::dependency($violation),
+            $violation instanceof FilePropertyViolation => self::property($violation),
+            default => self::safe($violation->kind()) . ' ' . self::json($violation->jsonSerialize()['facts']),
+        };
+    }
+
+    private static function dependency(FileDependencyViolation $violation): string
+    {
+        $target = self::safe($violation->dependency->targetLabel);
+        $description = $violation->mood === RuleMood::ShouldNot
+            ? 'has a forbidden dependency on ' . $target
+            : 'depends on ' . $target . ' outside the permitted targets';
+        $evidence = [];
+        foreach ($violation->dependency->cumulatedEdges as $edge) {
+            foreach ($edge->evidence as $item) {
+                $kind = $item->kind->value;
+                if ($item->line !== null) {
+                    $kind .= ' at line ' . $item->line;
+                }
+                $evidence[] = $kind;
+            }
+        }
+
+        return $description . ' (' . implode(', ', array_unique($evidence)) . ').';
+    }
+
+    private static function property(FilePropertyViolation $violation): string
+    {
+        $target = match ($violation->target) {
+            'FileName' => 'file name',
+            'Folder' => 'parent folder',
+            default => 'path',
+        };
+        $relation = $violation->mood === RuleMood::Should ? ' fails to match ' : ' matches forbidden ';
+        $patterns = [];
+        foreach ($violation->patterns as $pattern) {
+            $patterns[] = $pattern['syntax'] . ' ' . self::json($pattern['value']);
+        }
+
+        return $target . $relation . implode(' or ', $patterns) . '.';
+    }
+
+    private static function json(mixed $value): string
+    {
+        return self::safe(json_encode($value, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    private static function safe(string $value): string
+    {
+        return preg_replace_callback(
+            '/[\p{Cc}\p{Cf}]/u',
+            static fn (array $match): string => substr(json_encode($match[0], JSON_THROW_ON_ERROR), 1, -1),
+            $value,
+        ) ?? throw new TechnicalError('Cannot format architecture evidence.');
+    }
+
+    private static function wrap(string $description, string $prefix, int $width): string
+    {
+        $indent = str_repeat(' ', strlen($prefix));
+        $line = $prefix;
+        $lines = [];
+        foreach (explode(' ', $description) as $word) {
+            $candidate = rtrim($line) . ' ' . $word;
+            if ($line !== $prefix && $line !== $indent && strlen($candidate) > $width) {
+                $lines[] = rtrim($line);
+                $line = $indent . $word;
+            } else {
+                $line = str_ends_with($line, ' ') ? $line . $word : $candidate;
+            }
+        }
+        $lines[] = rtrim($line);
+
+        return implode("\n", $lines);
+    }
+}
