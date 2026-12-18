@@ -10,6 +10,7 @@ use ArchUnitPHP\Files\FileSelection;
 use ArchUnitPHP\Graph\GraphQuery;
 use ArchUnitPHP\Layers\LayerArchitecture;
 use ArchUnitPHP\Namespaces\NamespaceSelection;
+use ArchUnitPHP\Slices\SliceSourceStage;
 use ArchUnitPHP\Types\TypeSelection;
 
 final class ArchUnit
@@ -54,5 +55,10 @@ final class ArchUnit
     public static function graph(?string $location = null, ?AnalysisOptions $options = null): GraphQuery
     {
         return GraphQuery::forProject(new ProjectContext($location, $options));
+    }
+
+    public static function slices(?string $location = null, ?AnalysisOptions $options = null): SliceSourceStage
+    {
+        return new SliceSourceStage(new ProjectContext($location, $options));
     }
 }

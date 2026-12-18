@@ -15,6 +15,7 @@ enum MatchTarget
     case Attribute;
     case ExtendedType;
     case ImplementedType;
+    case SliceName;
 
     public function compile(Pattern|string $pattern): Pattern
     {

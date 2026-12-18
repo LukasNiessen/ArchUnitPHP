@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/slices",
+    "autoload": {"psr-4": {"FixtureSlices\\": "src"}}
+}
