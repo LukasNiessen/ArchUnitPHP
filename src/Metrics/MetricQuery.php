@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Metrics;
 
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
+use ArchUnitPHP\Common\FluentApi\RuleMood;
 use Closure;
 
 final readonly class MetricQuery
@@ -31,5 +32,15 @@ final readonly class MetricQuery
         }
 
         return $results;
+    }
+
+    public function should(): MetricPredicates
+    {
+        return new MetricPredicates($this, RuleMood::Should);
+    }
+
+    public function shouldNot(): MetricPredicates
+    {
+        return new MetricPredicates($this, RuleMood::ShouldNot);
     }
 }

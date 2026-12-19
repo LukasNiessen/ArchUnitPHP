@@ -146,3 +146,31 @@ counts or `$subject->cohesion`. Return a finite integer or float, or a `MetricVa
 measurements require an explicit explanation. Nulls, booleans, numeric strings, NaN and infinities
 are invalid return values. Callback exceptions and invalid returns raise `CustomMetricError` with
 the metric ID and subject identity. The previous exception is preserved.
+
+## Threshold rules
+
+```php
+use ArchUnitPHP\Testing\ArchAssert;
+
+ArchAssert::passes(ArchUnit::metrics()->forTypes()->inNamespace('App\\Domain\\**')
+    ->metric(StructuralMetric::MethodCount)->should()->beBelowOrEqual(20));
+```
+
+Every built-in or custom metric query supports `should()` and `shouldNot()` followed by these
+thresholds. Numeric comparisons use exact integer and floating-point values without an implicit
+tolerance, and finite thresholds are required.
+
+| Predicate | Comparison |
+| --- | --- |
+| `beBelow(n)` | `< n` |
+| `beAbove(n)` | `> n` |
+| `be(n)` | `= n` |
+| `beBelowOrEqual(n)` | `<= n` |
+| `beAboveOrEqual(n)` | `>= n` |
+| `satisfy(fn, description)` | Boolean callback over an available numeric measurement |
+
+Each failed subject yields a `MetricViolation` containing metric metadata, scope, actual value,
+expected threshold or predicate description, comparison, mood, and file membership.
+An unavailable measurement fails either mood with its reason and never calls a threshold predicate.
+An empty subject selection uses the usual `EmptyTestViolation` guard, including the explicit
+`allowEmptyTests` option. Predicate callbacks that throw or return a non-boolean are user errors.

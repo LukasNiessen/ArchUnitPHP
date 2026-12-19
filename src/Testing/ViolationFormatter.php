@@ -18,6 +18,8 @@ use ArchUnitPHP\Files\Assertion\CustomFileViolation;
 use ArchUnitPHP\Files\Assertion\FileDependencyViolation;
 use ArchUnitPHP\Files\Assertion\FilePropertyViolation;
 use ArchUnitPHP\Layers\EmptyLayerViolation;
+use ArchUnitPHP\Metrics\MetricComparison;
+use ArchUnitPHP\Metrics\MetricViolation;
 use ArchUnitPHP\Slices\DiagramDifference;
 use ArchUnitPHP\Slices\DiagramViolation;
 
@@ -73,6 +75,7 @@ final class ViolationFormatter
             $violation instanceof EmptyLayerViolation => 'No subjects matched layer '
                 . self::safe($violation->layer) . '.',
             $violation instanceof DiagramViolation => self::diagram($violation),
+            $violation instanceof MetricViolation => self::metric($violation),
             $violation instanceof FileDependencyViolation => self::dependency($violation),
             $violation instanceof ExternalDependencyViolation => self::dependencyText(
                 'external module ' . self::safe($violation->dependency->target),
@@ -120,6 +123,30 @@ final class ViolationFormatter
             DiagramDifference::ForbiddenDependency => 'Diagram forbids dependency ' . $source . ' -> ' . $target . '.',
             DiagramDifference::UnexpectedAdherence => 'The slice graph adheres to the forbidden diagram.',
         };
+    }
+
+    private static function metric(MetricViolation $violation): string
+    {
+        $description = 'Metric ' . self::safe($violation->metric->label)
+            . ' for ' . self::safe($violation->subjectName);
+        if ($violation->actual->value === null) {
+            return $description . ' is unavailable (' . self::safe($violation->actual->reason ?? '') . ').';
+        }
+        $relation = match ($violation->comparison) {
+            MetricComparison::Below => 'be below',
+            MetricComparison::Above => 'be above',
+            MetricComparison::Equal => 'equal',
+            MetricComparison::BelowOrEqual => 'be below or equal to',
+            MetricComparison::AboveOrEqual => 'be above or equal to',
+            MetricComparison::Predicate => 'satisfy',
+        };
+        $mood = $violation->mood === RuleMood::Should ? ' and should ' : ' and should not ';
+
+        $expected = is_string($violation->expected) ? self::safe($violation->expected)
+            : self::json($violation->expected);
+
+        return $description . ' measured ' . self::json($violation->actual->value)
+            . $mood . $relation . ' ' . $expected . '.';
     }
 
     /** @param non-empty-list<Edge> $edges */
