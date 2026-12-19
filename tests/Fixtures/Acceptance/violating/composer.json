@@ -1,0 +1,19 @@
+{
+    "name": "archunitphp-fixtures/acceptance-violating",
+    "autoload": {
+        "psr-4": {
+            "Acceptance\\": "src"
+        },
+        "classmap": [
+            "legacy"
+        ],
+        "files": [
+            "bootstrap/helpers.php",
+            "bootstrap/settings.php",
+            "bootstrap/trap.php"
+        ]
+    },
+    "require": {
+        "acme/toolkit": "1.0.0"
+    }
+}

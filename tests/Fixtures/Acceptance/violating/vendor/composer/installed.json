@@ -1,0 +1,14 @@
+{
+    "packages": [
+        {
+            "name": "acme/toolkit",
+            "version": "1.0.0",
+            "install-path": "../acme/toolkit",
+            "autoload": {
+                "psr-4": {
+                    "AcceptanceVendor\\": "src"
+                }
+            }
+        }
+    ]
+}
