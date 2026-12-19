@@ -13,6 +13,8 @@ use ArchUnitPHP\Common\Extraction\ProjectContext;
 use ArchUnitPHP\Common\FluentApi\Checkable;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
+use ArchUnitPHP\Common\Logging\CheckLog;
+use ArchUnitPHP\Common\Logging\LogEvent;
 
 final readonly class LayerArchitecture implements Checkable
 {
@@ -63,13 +65,23 @@ final readonly class LayerArchitecture implements Checkable
 
     public function check(?CheckOptions $options = null): array
     {
+        return CheckLog::run($options, 'layers.check', $this->evaluate(...));
+    }
+
+    /** @return list<Violation> */
+    private function evaluate(CheckOptions $options): array
+    {
         if ($this->policies === []) {
             throw new UserError('A layered architecture needs at least one dependency policy.');
         }
-        $options ??= new CheckOptions();
         $analysis = $this->project->analyze($options);
+        CheckLog::write($options, LogEvent::ProjectionStarted, ['scope' => 'layers']);
         $membership = new LayerMembership($analysis, $this->definitions);
         $graph = LayerProjector::project($analysis, $membership);
+        CheckLog::write($options, LogEvent::ProjectionCompleted, [
+            'scope' => 'layers', 'nodes' => count($graph->nodes), 'edges' => count($graph->edges),
+        ]);
+        CheckLog::write($options, LogEvent::Selection, ['subjects' => count($this->definitions)]);
 
         $violations = [];
         foreach ($this->definitions as $definition) {

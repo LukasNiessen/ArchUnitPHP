@@ -10,6 +10,8 @@ use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
 use ArchUnitPHP\Common\FluentApi\Checkable;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\SelectionCheck;
+use ArchUnitPHP\Common\Logging\CheckLog;
+use ArchUnitPHP\Common\Logging\LogEvent;
 use ArchUnitPHP\Common\Projection\GraphMappers;
 use ArchUnitPHP\Common\Projection\GraphProjector;
 use ArchUnitPHP\Common\Projection\ProjectedGraph;
@@ -30,9 +32,18 @@ final readonly class FileRule implements Checkable
 
     public function check(?CheckOptions $options = null): array
     {
-        $options ??= new CheckOptions();
+        return CheckLog::run($options, $this->rule->id, $this->evaluate(...));
+    }
+
+    /** @return list<Violation> */
+    private function evaluate(CheckOptions $options): array
+    {
         $analysis = $this->subjects->project->analyze($options);
+        CheckLog::write($options, LogEvent::ProjectionStarted, ['scope' => 'files']);
         $graph = GraphProjector::project($analysis->graph, GraphMappers::perInternalEdge());
+        CheckLog::write($options, LogEvent::ProjectionCompleted, [
+            'scope' => 'files', 'nodes' => count($graph->nodes), 'edges' => count($graph->edges),
+        ]);
         $files = $this->subjects->selectedFiles($graph);
 
         return SelectionCheck::evaluate(

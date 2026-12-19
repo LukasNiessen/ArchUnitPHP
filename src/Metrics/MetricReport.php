@@ -8,6 +8,7 @@ use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\FluentApi\Checkable;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
+use ArchUnitPHP\Common\Logging\CheckLog;
 use ArchUnitPHP\Common\Reporting\GraphReportSource;
 
 final readonly class MetricReport
@@ -52,10 +53,14 @@ final readonly class MetricReport
 
     public function render(?CheckOptions $options = null): string
     {
+        return CheckLog::run($options, 'metrics.report', $this->evaluate(...));
+    }
+
+    private function evaluate(CheckOptions $options): string
+    {
         if ($this->queries === [] && $this->results === [] && $this->checks === [] && $this->graph === null) {
             throw new UserError('A report requires at least one metric, check, or graph.');
         }
-        $options ??= new CheckOptions();
         $results = $this->results;
         foreach ($this->queries as $query) {
             array_push($results, ...$query->results($options));

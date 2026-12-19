@@ -10,6 +10,8 @@ use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
 use ArchUnitPHP\Common\FluentApi\Checkable;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\SelectionCheck;
+use ArchUnitPHP\Common\Logging\CheckLog;
+use ArchUnitPHP\Common\Logging\LogEvent;
 use Closure;
 
 final readonly class TypeRule implements Checkable
@@ -27,9 +29,16 @@ final readonly class TypeRule implements Checkable
 
     public function check(?CheckOptions $options = null): array
     {
-        $options ??= new CheckOptions();
+        return CheckLog::run($options, $this->rule->id, $this->evaluate(...));
+    }
+
+    /** @return list<Violation> */
+    private function evaluate(CheckOptions $options): array
+    {
         $analysis = $this->subjects->project->analyze($options);
+        CheckLog::write($options, LogEvent::ProjectionStarted, ['scope' => 'types']);
         $types = TypeInfo::collect($analysis);
+        CheckLog::write($options, LogEvent::ProjectionCompleted, ['scope' => 'types', 'nodes' => count($types)]);
         $subjects = $this->subjects->selectedTypes($types);
 
         return SelectionCheck::evaluate(

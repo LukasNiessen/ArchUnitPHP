@@ -6,6 +6,8 @@ namespace ArchUnitPHP\Graph;
 
 use ArchUnitPHP\Common\Extraction\ProjectContext;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
+use ArchUnitPHP\Common\Logging\CheckLog;
+use ArchUnitPHP\Common\Logging\LogEvent;
 use ArchUnitPHP\Common\Matching\Pattern;
 use ArchUnitPHP\Common\Reporting\GraphReportData;
 use ArchUnitPHP\Common\Reporting\GraphReportSource;
@@ -64,7 +66,13 @@ final readonly class GraphQuery implements GraphReportSource
 
     public function snapshot(?CheckOptions $options = null): GraphSnapshot
     {
+        return CheckLog::run($options, 'graph.snapshot', $this->evaluate(...));
+    }
+
+    private function evaluate(CheckOptions $options): GraphSnapshot
+    {
         $analysis = $this->project->analyze($options);
+        CheckLog::write($options, LogEvent::ProjectionStarted, ['scope' => $this->projection->projection->value]);
         $metadata = new SnapshotMetadata(
             $this->projection->projection,
             $this->projection->folderDepth,
@@ -74,6 +82,10 @@ final readonly class GraphQuery implements GraphReportSource
         foreach ($this->queries as $query) {
             $snapshot = $query($snapshot);
         }
+        CheckLog::write($options, LogEvent::ProjectionCompleted, [
+            'scope' => $this->projection->projection->value,
+            'nodes' => count($snapshot->nodes), 'edges' => count($snapshot->edges),
+        ]);
 
         return $snapshot;
     }

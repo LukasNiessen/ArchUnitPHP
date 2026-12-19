@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Common\Extraction;
 
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
+use ArchUnitPHP\Common\Logging\CheckLog;
+use ArchUnitPHP\Common\Logging\LogEvent;
 
 /** @internal The source configuration shared by rules derived from one project. */
 final readonly class ProjectContext
@@ -20,13 +22,14 @@ final readonly class ProjectContext
     {
         if ($options?->clearGraphCache === true) {
             $this->cache->clear();
+            CheckLog::write($options, LogEvent::CacheCleared);
         }
 
-        $analysis = (new ProjectAnalyzer())->analyze($this->location, $this->options, $this->cache);
+        $analysis = (new ProjectAnalyzer())->analyze($this->location, $this->options, $this->cache, $options);
         $logger = $options?->logger;
         if ($logger !== null) {
             foreach ($analysis->diagnostics as $diagnostic) {
-                $logger->log('extraction.diagnostic', [
+                CheckLog::write($options, LogEvent::Diagnostic, [
                     'code' => $diagnostic->code->value,
                     'path' => $diagnostic->location->path,
                     'line' => $diagnostic->location->line,
@@ -35,7 +38,7 @@ final readonly class ProjectContext
             }
             foreach ($analysis->factsByFile as $facts) {
                 foreach ($facts->suppressed as $reference) {
-                    $logger->log('extraction.reference-ignored', [
+                    CheckLog::write($options, LogEvent::ReferenceIgnored, [
                         'path' => $reference->location->path,
                         'line' => $reference->location->line,
                         'kind' => $reference->kind->value,

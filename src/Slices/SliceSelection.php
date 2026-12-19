@@ -7,6 +7,8 @@ namespace ArchUnitPHP\Slices;
 use ArchUnitPHP\Common\Extraction\ProjectContext;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
+use ArchUnitPHP\Common\Logging\CheckLog;
+use ArchUnitPHP\Common\Logging\LogEvent;
 use ArchUnitPHP\Common\Matching\MatchTarget;
 use ArchUnitPHP\Common\Matching\Pattern;
 use ArchUnitPHP\Common\Matching\PatternSet;
@@ -46,11 +48,22 @@ final readonly class SliceSelection
 
     public function snapshot(?CheckOptions $options = null): SliceSnapshot
     {
-        $full = SliceProjector::project($this->project->analyze($options), $this->mapping);
+        return CheckLog::run($options, 'slices.snapshot', $this->evaluateSnapshot(...));
+    }
+
+    private function evaluateSnapshot(CheckOptions $options): SliceSnapshot
+    {
+        $analysis = $this->project->analyze($options);
+        CheckLog::write($options, LogEvent::ProjectionStarted, ['scope' => 'slices']);
+        $full = SliceProjector::project($analysis, $this->mapping);
         $slices = $this->selectedSlices($full->slices);
         $labels = array_map(static fn (SliceInfo $slice): string => $slice->name, $slices);
+        $graph = GraphProjector::induced($full->graph, $labels);
+        CheckLog::write($options, LogEvent::ProjectionCompleted, [
+            'scope' => 'slices', 'nodes' => count($slices), 'edges' => count($graph->edges),
+        ]);
 
-        return new SliceSnapshot($slices, GraphProjector::induced($full->graph, $labels), $full->diagnostics);
+        return new SliceSnapshot($slices, $graph, $full->diagnostics);
     }
 
     public function renderPlantUml(?CheckOptions $options = null): string

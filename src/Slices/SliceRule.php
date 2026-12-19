@@ -10,6 +10,8 @@ use ArchUnitPHP\Common\Extraction\DependencyCompleteness;
 use ArchUnitPHP\Common\FluentApi\Checkable;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\SelectionCheck;
+use ArchUnitPHP\Common\Logging\CheckLog;
+use ArchUnitPHP\Common\Logging\LogEvent;
 use Closure;
 
 final readonly class SliceRule implements Checkable
@@ -28,9 +30,18 @@ final readonly class SliceRule implements Checkable
 
     public function check(?CheckOptions $options = null): array
     {
-        $options ??= new CheckOptions();
+        return CheckLog::run($options, $this->rule->id, $this->evaluate(...));
+    }
+
+    /** @return list<Violation> */
+    private function evaluate(CheckOptions $options): array
+    {
         $analysis = $this->subjects->project->analyze($options);
+        CheckLog::write($options, LogEvent::ProjectionStarted, ['scope' => 'slices']);
         $snapshot = SliceProjector::project($analysis, $this->subjects->mapping);
+        CheckLog::write($options, LogEvent::ProjectionCompleted, [
+            'scope' => 'slices', 'nodes' => count($snapshot->slices), 'edges' => count($snapshot->graph->edges),
+        ]);
         $subjects = $this->subjects->selectedSlices($snapshot->slices);
 
         return SelectionCheck::evaluate(

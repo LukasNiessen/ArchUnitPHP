@@ -7,6 +7,9 @@ namespace ArchUnitPHP\Common\Extraction;
 use ArchUnitPHP\Common\Error\AnalysisDiagnostic;
 use ArchUnitPHP\Common\Error\DiagnosticCode;
 use ArchUnitPHP\Common\Error\SourceError;
+use ArchUnitPHP\Common\FluentApi\CheckOptions;
+use ArchUnitPHP\Common\Logging\CheckLog;
+use ArchUnitPHP\Common\Logging\LogEvent;
 use ArchUnitPHP\Common\Projection\DependencyEvidence;
 use ArchUnitPHP\Common\Projection\Edge;
 use ArchUnitPHP\Common\Projection\Graph;
@@ -31,11 +34,14 @@ final readonly class ProjectAnalyzer
         ?string $location = null,
         ?AnalysisOptions $options = null,
         ?GraphCache $cache = null,
+        ?CheckOptions $checkOptions = null,
     ): ProjectAnalysis {
         clearstatcache(true);
         $options ??= new AnalysisOptions();
+        CheckLog::write($checkOptions, LogEvent::DiscoveryStarted);
         $source = (new ProjectLocator())->locate($location, $options->sourceRoots, $options->includeDev);
         $snapshot = SourceSnapshot::capture($source);
+        CheckLog::write($checkOptions, LogEvent::DiscoveryCompleted, ['files' => count($snapshot->contents)]);
         $includes = new IncludeResolver($source, $options->workingDirectory, $options->includePath);
         $packages = new InstalledPackages($source, $this->extractor);
         $extensions = get_loaded_extensions();
@@ -43,13 +49,19 @@ final readonly class ProjectAnalyzer
         $key = hash('sha256', serialize([$snapshot->fingerprint, $options, PHP_VERSION, $extensions]));
         $cached = $cache?->find($key, $packages, $includes);
         if ($cached !== null) {
+            CheckLog::write($checkOptions, LogEvent::CacheHit, ['edges' => count($cached->graph)]);
             return $cached;
         }
+        CheckLog::write($checkOptions, LogEvent::CacheMiss);
 
         $facts = [];
+        CheckLog::write($checkOptions, LogEvent::ParseStarted, ['files' => count($snapshot->contents)]);
         foreach ($snapshot->contents as $path => $contents) {
+            CheckLog::write($checkOptions, LogEvent::ParseFile, ['path' => $path]);
             $facts[$path] = $this->extractor->extract($path, $contents);
         }
+        CheckLog::write($checkOptions, LogEvent::ParseCompleted, ['files' => count($facts)]);
+        CheckLog::write($checkOptions, LogEvent::ResolutionStarted);
 
         $autoload = new ComposerAutoloadIndex($source->manifest, $facts, $options->includeDev);
         $symbols = new SymbolResolver($facts, $autoload);
@@ -79,9 +91,16 @@ final readonly class ProjectAnalyzer
         $includeResults = [];
         $graph = new Graph($this->edges($facts, $symbols, $includes, $targets, $diagnostics, $includeResults));
         usort($diagnostics, static fn (AnalysisDiagnostic $a, AnalysisDiagnostic $b): int => $a->compare($b));
+        CheckLog::write($checkOptions, LogEvent::ResolutionCompleted, [
+            'edges' => count($graph),
+            'diagnostics' => count($diagnostics),
+        ]);
 
         $analysis = new ProjectAnalysis($source, $facts, $graph, $snapshot->contents, $diagnostics);
         $cache?->remember(new CachedAnalysis($analysis, $key, $packages, $includeResults));
+        if ($cache !== null) {
+            CheckLog::write($checkOptions, LogEvent::CacheStored, ['edges' => count($graph)]);
+        }
 
         return $analysis;
     }

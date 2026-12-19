@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Metrics;
 
 use ArchUnitPHP\Common\Assertion\RuleMetadata;
+use ArchUnitPHP\Common\Assertion\Violation;
 use ArchUnitPHP\Common\FluentApi\Checkable;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\FluentApi\SelectionCheck;
+use ArchUnitPHP\Common\Logging\CheckLog;
 use Closure;
 
 final readonly class MetricThresholdRule implements Checkable
@@ -28,11 +30,20 @@ final readonly class MetricThresholdRule implements Checkable
 
     public function check(?CheckOptions $options = null): array
     {
-        $options ??= new CheckOptions();
         $rule = new RuleMetadata('metrics.' . $this->query->definition->id . '.' . $this->comparison->value);
 
+        return CheckLog::run(
+            $options,
+            $rule->id,
+            fn (CheckOptions $resolved): array => $this->evaluate($resolved, $rule),
+        );
+    }
+
+    /** @return list<Violation> */
+    private function evaluate(CheckOptions $options, RuleMetadata $rule): array
+    {
         return SelectionCheck::evaluate(
-            $this->query->results($options),
+            $this->query->evaluate($options),
             $rule,
             $options,
             fn (array $results): array => MetricAssertions::gather(
