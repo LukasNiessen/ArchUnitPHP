@@ -117,7 +117,8 @@ final class AstFactsCollector extends NodeVisitorAbstract
         return null;
     }
 
-    public function facts(): FileFacts
+    /** @param list<TypeCohesionFacts> $cohesion */
+    public function facts(array $cohesion = []): FileFacts
     {
         $namespaces = array_values(array_unique($this->namespaces === [] ? [''] : $this->namespaces));
         sort($namespaces, SORT_STRING);
@@ -129,6 +130,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
             $this->diagnostics,
             namespaces: $namespaces,
             structure: $this->structure,
+            cohesion: $cohesion,
         );
     }
 

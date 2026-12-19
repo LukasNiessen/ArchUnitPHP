@@ -16,6 +16,7 @@ final readonly class FileFacts
      * @param list<SuppressedReference> $suppressed
      * @param list<string> $namespaces Empty string represents the global namespace.
      * @param list<StructureElement> $structure
+     * @param list<TypeCohesionFacts> $cohesion
      */
     public function __construct(
         public array $declarations,
@@ -25,6 +26,7 @@ final readonly class FileFacts
         public array $suppressed = [],
         public array $namespaces = [''],
         public array $structure = [],
+        public array $cohesion = [],
     ) {
     }
 }

@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/cohesion",
+    "autoload": {"psr-4": {"FixtureCohesion\\": "src"}}
+}

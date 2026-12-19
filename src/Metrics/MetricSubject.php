@@ -26,6 +26,7 @@ final readonly class MetricSubject
         public array $counts,
         public array $diagnostics,
         public ?string $unavailableReason = null,
+        public ?CohesionInput $cohesion = null,
     ) {
         foreach (StructuralMetric::cases() as $metric) {
             if (!isset($counts[$metric->value]) || $counts[$metric->value] < 0) {

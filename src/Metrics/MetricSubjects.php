@@ -101,7 +101,15 @@ final readonly class MetricSubjects
         $elementsByType = [];
         $filesByType = [];
         $namespacesByType = [];
+        $cohesion = [];
         foreach ($this->analysis->factsByFile as $path => $facts) {
+            foreach ($facts->cohesion as $input) {
+                $cohesion[strtolower($input->type)] = new CohesionInput(
+                    $input->properties,
+                    $input->methodProperties,
+                    $input->issues,
+                );
+            }
             foreach ($facts->structure as $element) {
                 if ($element->ownerType === null) {
                     continue;
@@ -121,6 +129,7 @@ final readonly class MetricSubjects
                 array_keys($filesByType[$key]),
                 array_keys($namespacesByType[$key]),
                 $elementsByType[$key],
+                $cohesion[$key] ?? null,
             );
         }
         usort($subjects, static fn (MetricSubject $a, MetricSubject $b): int => strcmp($a->name, $b->name));
@@ -139,6 +148,7 @@ final readonly class MetricSubjects
         array $files,
         array $namespaces,
         array $elements,
+        ?CohesionInput $cohesion = null,
     ): MetricSubject {
         sort($files, SORT_STRING);
         sort($namespaces, SORT_STRING);
@@ -150,7 +160,7 @@ final readonly class MetricSubjects
             array_push($diagnostics, ...($this->diagnostics[$file] ?? []));
         }
 
-        return new MetricSubject($scope, $name, $files, $namespaces, $counts, $diagnostics, $reason);
+        return new MetricSubject($scope, $name, $files, $namespaces, $counts, $diagnostics, $reason, $cohesion);
     }
 
     /**

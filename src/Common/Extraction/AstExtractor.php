@@ -26,7 +26,8 @@ final readonly class AstExtractor
     {
         $file = (new ProjectRelativePath($path))->value;
         $collector = new AstFactsCollector($file);
-        $traverser = new NodeTraverser(new NameResolver(options: ['replaceNodes' => false]), $collector);
+        $cohesion = new CohesionFactsCollector();
+        $traverser = new NodeTraverser(new NameResolver(options: ['replaceNodes' => false]), $collector, $cohesion);
 
         try {
             $nodes = $this->parser->parse($source);
@@ -40,6 +41,6 @@ final readonly class AstExtractor
             throw new SourceError('Cannot analyze PHP syntax.', $file, $error, $line > 0 ? $line : null);
         }
 
-        return IgnoreDirectives::apply($file, $collector->facts(), $this->parser->getTokens());
+        return IgnoreDirectives::apply($file, $collector->facts($cohesion->facts()), $this->parser->getTokens());
     }
 }

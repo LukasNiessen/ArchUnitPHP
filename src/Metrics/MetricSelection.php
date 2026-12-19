@@ -76,8 +76,12 @@ final readonly class MetricSelection
         return $this->refine(MatchTarget::Path, ...$patterns);
     }
 
-    public function metric(StructuralMetric $metric): MetricQuery
+    public function metric(StructuralMetric|CohesionMetric $metric): MetricQuery
     {
+        if ($metric instanceof CohesionMetric) {
+            return new MetricQuery($this, $metric->definition(), $metric->measure(...));
+        }
+
         return new MetricQuery(
             $this,
             $metric->definition(),
