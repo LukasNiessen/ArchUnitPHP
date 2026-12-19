@@ -174,3 +174,29 @@ expected threshold or predicate description, comparison, mood, and file membersh
 An unavailable measurement fails either mood with its reason and never calls a threshold predicate.
 An empty subject selection uses the usual `EmptyTestViolation` guard, including the explicit
 `allowEmptyTests` option. Predicate callbacks that throw or return a non-boolean are user errors.
+
+## Portable HTML report
+
+```php
+use ArchUnitPHP\Metrics\MetricReport;
+
+$metric = ArchUnit::metrics()->forNamespaces()->metric(CouplingMetric::Instability);
+MetricReport::create()
+    ->withMetrics($metric)
+    ->withChecks($metric->should()->beBelowOrEqual(0.8))
+    ->withGraph(ArchUnit::graph()->collapseToNamespaces())
+    ->export('architecture.html');
+```
+
+The immutable report accepts metric queries, precomputed metric results via `withResults()`,
+checks, and a lazy graph query or a completed graph snapshot. `render()` returns the HTML document
+and `export()` writes it to a local path. Measurements and checks are evaluated at the terminal.
+Metric definitions, values, unavailable explanations, extraction diagnostics, check violations and
+graph evidence are embedded as structured JSON and readable tables. Captured PHP source text is
+excluded from the report. Graph navigation filters a node and its immediate dependencies without
+additional analysis.
+
+The HTML contains all styles and scripts and works offline. An embedded Content Security Policy
+permits only the exact bundled script and style by SHA-256 hash and disallows network connections.
+Tables remain readable with JavaScript disabled. Project-controlled labels and evidence are
+escaped for HTML and JSON, and graph navigation uses generated fragment IDs.

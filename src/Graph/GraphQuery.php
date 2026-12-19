@@ -7,9 +7,11 @@ namespace ArchUnitPHP\Graph;
 use ArchUnitPHP\Common\Extraction\ProjectContext;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\Matching\Pattern;
+use ArchUnitPHP\Common\Reporting\GraphReportData;
+use ArchUnitPHP\Common\Reporting\GraphReportSource;
 use Closure;
 
-final readonly class GraphQuery
+final readonly class GraphQuery implements GraphReportSource
 {
     /** @param list<Closure(GraphSnapshot): GraphSnapshot> $queries */
     private function __construct(
@@ -79,6 +81,11 @@ final readonly class GraphQuery
     public function export(GraphFormat $format, string $path, ?CheckOptions $options = null): void
     {
         $this->snapshot($options)->export($format, $path);
+    }
+
+    public function reportData(?CheckOptions $options = null): GraphReportData
+    {
+        return $this->snapshot($options)->reportData();
     }
 
     /** @param Closure(GraphSnapshot): GraphSnapshot $operation */

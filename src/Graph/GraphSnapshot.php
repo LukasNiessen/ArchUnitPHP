@@ -6,11 +6,14 @@ namespace ArchUnitPHP\Graph;
 
 use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Error\TechnicalError;
+use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\Matching\Matcher;
 use ArchUnitPHP\Common\Matching\Pattern;
+use ArchUnitPHP\Common\Reporting\GraphReportData;
+use ArchUnitPHP\Common\Reporting\GraphReportSource;
 use JsonSerializable;
 
-final readonly class GraphSnapshot implements JsonSerializable
+final readonly class GraphSnapshot implements JsonSerializable, GraphReportSource
 {
     /** @var list<SnapshotNode> */
     public array $nodes;
@@ -107,6 +110,17 @@ final readonly class GraphSnapshot implements JsonSerializable
     public function jsonSerialize(): array
     {
         return ['metadata' => $this->metadata, 'nodes' => $this->nodes, 'edges' => $this->edges];
+    }
+
+    public function reportData(?CheckOptions $options = null): GraphReportData
+    {
+        return new GraphReportData(
+            $this->metadata->projection->value,
+            $this->metadata->folderDepth,
+            array_map(static fn (SnapshotNode $node): array => $node->jsonSerialize(), $this->nodes),
+            array_map(static fn (SnapshotEdge $edge): array => $edge->jsonSerialize(), $this->edges),
+            $this->metadata->diagnostics,
+        );
     }
 
     /** @return array<string, true> */

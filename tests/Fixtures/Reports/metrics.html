@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src &apos;none&apos;; script-src &apos;sha256-UJ0/dPIE4huWf8aG66c/u/XKW/2ULX7T4YQwUUZU+D4=&apos;; style-src &apos;sha256-+dLiiJJYZU8JR0aEZkcJPn7Dhz0I83ySxkSTAej+wLs=&apos;; base-uri &apos;none&apos;; form-action &apos;none&apos;; connect-src &apos;none&apos;">
+<title>ArchUnitPHP architecture report</title>
+<style>:root{color-scheme:light;font:16px/1.5 system-ui,sans-serif;color:#14263a;background:#f1f5f9}
+body{max-width:90rem;margin:auto;padding:2rem clamp(1rem,3vw,3rem)}
+h1{font-size:clamp(1.7rem,3vw,2.4rem);line-height:1.15;margin:0 0 .4rem}h2{font-size:1.4rem}
+header{margin-bottom:2rem}section{background:white;border:1px solid #d5dee8;border-radius:.75rem;
+  margin:1.25rem 0;padding:1.25rem}h2{margin:0 0 .8rem}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:34rem}
+th,td{border-bottom:1px solid #e4e9ef;text-align:left;vertical-align:top;padding:.65rem .75rem}
+th{background:#e8eff6;font-weight:650}td{overflow-wrap:anywhere}tbody tr:last-child td{border-bottom:none}
+a{color:#1454a2}a:focus-visible,select:focus-visible{outline:2px solid #1454a2;outline-offset:3px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem;margin:.5rem 0}
+label{font-weight:600}select{font:inherit;padding:.45rem;max-width:100%;margin:0 .5rem}
+.muted{color:#475569}.unavailable{color:#8f2f28;font-weight:650}[hidden]{display:none!important}
+dl{margin:0}dt{font-weight:650}dd{margin:0 0 .75rem;color:#475569}</style>
+</head><body>
+<header><h1>Architecture report</h1>
+<p class="muted">1 metric measurement · 0 extraction diagnostics</p></header>
+<main>
+<section id="metrics"><h2>Measurements</h2>
+<div class="scroll"><table><thead><tr><th>Metric</th><th>Scope</th><th>Subject</th><th>Value</th><th>Unit</th></tr></thead><tbody>
+<tr><td><a href="#metric-0">Methods</a></td><td>file</td><td>src/Api/Endpoint.php</td><td>1</td><td>count</td></tr>
+</tbody></table></div></section>
+<section id="definitions"><h2>Metric definitions</h2><dl>
+<dt id="metric-0">Methods</dt><dd>Declared class-like methods, including abstract and static methods. <span class="muted">(structure.method-count)</span></dd>
+</dl></section>
+<section id="graph"><h2>Dependency graph</h2>
+<p class="muted">folders projection</p>
+<label for="graph-focus">Focus node</label><select id="graph-focus"><option value="">All nodes</option>
+<option value="node-0">src/Api</option>
+<option value="node-1">src/Domain</option>
+<option value="node-2">src/Infrastructure</option>
+</select><span id="graph-status" class="muted" aria-live="polite">3 nodes, 3 dependencies</span>
+<h3>Nodes</h3><div class="scroll"><table><thead><tr><th>Node</th><th>Kind</th><th>Files</th></tr></thead><tbody>
+<tr id="node-0" data-graph-node="node-0"><td>src/Api</td><td>folder</td><td>src/Api/Endpoint.php</td></tr>
+<tr id="node-1" data-graph-node="node-1"><td>src/Domain</td><td>folder</td><td>src/Domain/Service.php</td></tr>
+<tr id="node-2" data-graph-node="node-2"><td>src/Infrastructure</td><td>folder</td><td>src/Infrastructure/Repository.php</td></tr>
+</tbody></table></div><h3>Dependencies</h3><div class="scroll"><table><thead><tr><th>Source</th><th>Target</th><th>Evidence</th></tr></thead><tbody>
+<tr data-graph-edge data-source="node-0" data-target="node-1"><td><a href="#node-0">src/Api</a></td><td><a href="#node-1">src/Domain</a></td><td><details><summary>Reference evidence</summary><pre>[
+    {
+        &quot;source&quot;: &quot;src/Api/Endpoint.php&quot;,
+        &quot;target&quot;: &quot;src/Domain/Service.php&quot;,
+        &quot;targetKind&quot;: &quot;internal-file&quot;,
+        &quot;references&quot;: [
+            {
+                &quot;source&quot;: &quot;src/Api/Endpoint.php&quot;,
+                &quot;target&quot;: &quot;src/Domain/Service.php&quot;,
+                &quot;kind&quot;: &quot;class-import&quot;,
+                &quot;line&quot;: 7,
+                &quot;symbol&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceType&quot;: null,
+                &quot;targetType&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceNamespace&quot;: &quot;FixtureLayers\\Api&quot;,
+                &quot;targetNamespace&quot;: &quot;FixtureLayers\\Domain&quot;
+            },
+            {
+                &quot;source&quot;: &quot;src/Api/Endpoint.php&quot;,
+                &quot;target&quot;: &quot;src/Domain/Service.php&quot;,
+                &quot;kind&quot;: &quot;type-reference&quot;,
+                &quot;line&quot;: 12,
+                &quot;symbol&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceType&quot;: &quot;FixtureLayers\\Api\\Endpoint&quot;,
+                &quot;targetType&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceNamespace&quot;: &quot;FixtureLayers\\Api&quot;,
+                &quot;targetNamespace&quot;: &quot;FixtureLayers\\Domain&quot;
+            }
+        ]
+    }
+]</pre></details></td></tr>
+<tr data-graph-edge data-source="node-0" data-target="node-2"><td><a href="#node-0">src/Api</a></td><td><a href="#node-2">src/Infrastructure</a></td><td><details><summary>Reference evidence</summary><pre>[
+    {
+        &quot;source&quot;: &quot;src/Api/Endpoint.php&quot;,
+        &quot;target&quot;: &quot;src/Infrastructure/Repository.php&quot;,
+        &quot;targetKind&quot;: &quot;internal-file&quot;,
+        &quot;references&quot;: [
+            {
+                &quot;source&quot;: &quot;src/Api/Endpoint.php&quot;,
+                &quot;target&quot;: &quot;src/Infrastructure/Repository.php&quot;,
+                &quot;kind&quot;: &quot;class-import&quot;,
+                &quot;line&quot;: 8,
+                &quot;symbol&quot;: &quot;FixtureLayers\\Infrastructure\\Repository&quot;,
+                &quot;sourceType&quot;: null,
+                &quot;targetType&quot;: &quot;FixtureLayers\\Infrastructure\\Repository&quot;,
+                &quot;sourceNamespace&quot;: &quot;FixtureLayers\\Api&quot;,
+                &quot;targetNamespace&quot;: &quot;FixtureLayers\\Infrastructure&quot;
+            },
+            {
+                &quot;source&quot;: &quot;src/Api/Endpoint.php&quot;,
+                &quot;target&quot;: &quot;src/Infrastructure/Repository.php&quot;,
+                &quot;kind&quot;: &quot;type-reference&quot;,
+                &quot;line&quot;: 12,
+                &quot;symbol&quot;: &quot;FixtureLayers\\Infrastructure\\Repository&quot;,
+                &quot;sourceType&quot;: &quot;FixtureLayers\\Api\\Endpoint&quot;,
+                &quot;targetType&quot;: &quot;FixtureLayers\\Infrastructure\\Repository&quot;,
+                &quot;sourceNamespace&quot;: &quot;FixtureLayers\\Api&quot;,
+                &quot;targetNamespace&quot;: &quot;FixtureLayers\\Infrastructure&quot;
+            }
+        ]
+    }
+]</pre></details></td></tr>
+<tr data-graph-edge data-source="node-2" data-target="node-1"><td><a href="#node-2">src/Infrastructure</a></td><td><a href="#node-1">src/Domain</a></td><td><details><summary>Reference evidence</summary><pre>[
+    {
+        &quot;source&quot;: &quot;src/Infrastructure/Repository.php&quot;,
+        &quot;target&quot;: &quot;src/Domain/Service.php&quot;,
+        &quot;targetKind&quot;: &quot;internal-file&quot;,
+        &quot;references&quot;: [
+            {
+                &quot;source&quot;: &quot;src/Infrastructure/Repository.php&quot;,
+                &quot;target&quot;: &quot;src/Domain/Service.php&quot;,
+                &quot;kind&quot;: &quot;class-import&quot;,
+                &quot;line&quot;: 7,
+                &quot;symbol&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceType&quot;: null,
+                &quot;targetType&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceNamespace&quot;: &quot;FixtureLayers\\Infrastructure&quot;,
+                &quot;targetNamespace&quot;: &quot;FixtureLayers\\Domain&quot;
+            },
+            {
+                &quot;source&quot;: &quot;src/Infrastructure/Repository.php&quot;,
+                &quot;target&quot;: &quot;src/Domain/Service.php&quot;,
+                &quot;kind&quot;: &quot;instantiation&quot;,
+                &quot;line&quot;: 13,
+                &quot;symbol&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceType&quot;: &quot;FixtureLayers\\Infrastructure\\Repository&quot;,
+                &quot;targetType&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceNamespace&quot;: &quot;FixtureLayers\\Infrastructure&quot;,
+                &quot;targetNamespace&quot;: &quot;FixtureLayers\\Domain&quot;
+            },
+            {
+                &quot;source&quot;: &quot;src/Infrastructure/Repository.php&quot;,
+                &quot;target&quot;: &quot;src/Domain/Service.php&quot;,
+                &quot;kind&quot;: &quot;type-reference&quot;,
+                &quot;line&quot;: 11,
+                &quot;symbol&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceType&quot;: &quot;FixtureLayers\\Infrastructure\\Repository&quot;,
+                &quot;targetType&quot;: &quot;FixtureLayers\\Domain\\Service&quot;,
+                &quot;sourceNamespace&quot;: &quot;FixtureLayers\\Infrastructure&quot;,
+                &quot;targetNamespace&quot;: &quot;FixtureLayers\\Domain&quot;
+            }
+        ]
+    }
+]</pre></details></td></tr>
+</tbody></table></div></section>
+<section id="checks"><h2>Architecture checks</h2><p>1 violation from 1 check.</p>
+<details><summary>metrics.structure.method-count.below · metric-threshold</summary><pre>{
+    &quot;kind&quot;: &quot;metric-threshold&quot;,
+    &quot;rule&quot;: {
+        &quot;id&quot;: &quot;metrics.structure.method-count.below&quot;
+    },
+    &quot;location&quot;: {
+        &quot;path&quot;: &quot;src/Api/Endpoint.php&quot;,
+        &quot;line&quot;: null,
+        &quot;column&quot;: null
+    },
+    &quot;facts&quot;: {
+        &quot;metric&quot;: &quot;structure.method-count&quot;,
+        &quot;scope&quot;: &quot;file&quot;,
+        &quot;subject&quot;: &quot;src/Api/Endpoint.php&quot;,
+        &quot;files&quot;: [
+            &quot;src/Api/Endpoint.php&quot;
+        ],
+        &quot;actual&quot;: 1,
+        &quot;unavailableReason&quot;: null,
+        &quot;comparison&quot;: &quot;below&quot;,
+        &quot;expected&quot;: 1,
+        &quot;mood&quot;: &quot;should&quot;
+    }
+}</pre></details>
+</section>
+<section id="diagnostics"><h2>Extraction diagnostics</h2>
+<p>No extraction diagnostics.</p></section>
+</main>
+<script id="archunit-data" type="application/json">{"definitions":[{"id":"structure.method-count","label":"Methods","description":"Declared class-like methods, including abstract and static methods.","unit":"count"}],"measurements":[{"metric":"structure.method-count","scope":"file","subject":"src/Api/Endpoint.php","files":["src/Api/Endpoint.php"],"value":1,"unavailableReason":null}],"graph":{"projection":"folders","folderDepth":null,"nodes":[{"id":"folder:src/Api","label":"src/Api","kind":"folder","files":["src/Api/Endpoint.php"]},{"id":"folder:src/Domain","label":"src/Domain","kind":"folder","files":["src/Domain/Service.php"]},{"id":"folder:src/Infrastructure","label":"src/Infrastructure","kind":"folder","files":["src/Infrastructure/Repository.php"]}],"edges":[{"source":"folder:src/Api","target":"folder:src/Domain","evidence":[{"source":"src/Api/Endpoint.php","target":"src/Domain/Service.php","targetKind":"internal-file","references":[{"source":"src/Api/Endpoint.php","target":"src/Domain/Service.php","kind":"class-import","line":7,"symbol":"FixtureLayers\\Domain\\Service","sourceType":null,"targetType":"FixtureLayers\\Domain\\Service","sourceNamespace":"FixtureLayers\\Api","targetNamespace":"FixtureLayers\\Domain"},{"source":"src/Api/Endpoint.php","target":"src/Domain/Service.php","kind":"type-reference","line":12,"symbol":"FixtureLayers\\Domain\\Service","sourceType":"FixtureLayers\\Api\\Endpoint","targetType":"FixtureLayers\\Domain\\Service","sourceNamespace":"FixtureLayers\\Api","targetNamespace":"FixtureLayers\\Domain"}]}]},{"source":"folder:src/Api","target":"folder:src/Infrastructure","evidence":[{"source":"src/Api/Endpoint.php","target":"src/Infrastructure/Repository.php","targetKind":"internal-file","references":[{"source":"src/Api/Endpoint.php","target":"src/Infrastructure/Repository.php","kind":"class-import","line":8,"symbol":"FixtureLayers\\Infrastructure\\Repository","sourceType":null,"targetType":"FixtureLayers\\Infrastructure\\Repository","sourceNamespace":"FixtureLayers\\Api","targetNamespace":"FixtureLayers\\Infrastructure"},{"source":"src/Api/Endpoint.php","target":"src/Infrastructure/Repository.php","kind":"type-reference","line":12,"symbol":"FixtureLayers\\Infrastructure\\Repository","sourceType":"FixtureLayers\\Api\\Endpoint","targetType":"FixtureLayers\\Infrastructure\\Repository","sourceNamespace":"FixtureLayers\\Api","targetNamespace":"FixtureLayers\\Infrastructure"}]}]},{"source":"folder:src/Infrastructure","target":"folder:src/Domain","evidence":[{"source":"src/Infrastructure/Repository.php","target":"src/Domain/Service.php","targetKind":"internal-file","references":[{"source":"src/Infrastructure/Repository.php","target":"src/Domain/Service.php","kind":"class-import","line":7,"symbol":"FixtureLayers\\Domain\\Service","sourceType":null,"targetType":"FixtureLayers\\Domain\\Service","sourceNamespace":"FixtureLayers\\Infrastructure","targetNamespace":"FixtureLayers\\Domain"},{"source":"src/Infrastructure/Repository.php","target":"src/Domain/Service.php","kind":"instantiation","line":13,"symbol":"FixtureLayers\\Domain\\Service","sourceType":"FixtureLayers\\Infrastructure\\Repository","targetType":"FixtureLayers\\Domain\\Service","sourceNamespace":"FixtureLayers\\Infrastructure","targetNamespace":"FixtureLayers\\Domain"},{"source":"src/Infrastructure/Repository.php","target":"src/Domain/Service.php","kind":"type-reference","line":11,"symbol":"FixtureLayers\\Domain\\Service","sourceType":"FixtureLayers\\Infrastructure\\Repository","targetType":"FixtureLayers\\Domain\\Service","sourceNamespace":"FixtureLayers\\Infrastructure","targetNamespace":"FixtureLayers\\Domain"}]}]}],"diagnostics":[]},"diagnostics":[],"checksRun":1,"violations":[{"kind":"metric-threshold","rule":{"id":"metrics.structure.method-count.below"},"location":{"path":"src/Api/Endpoint.php","line":null,"column":null},"facts":{"metric":"structure.method-count","scope":"file","subject":"src/Api/Endpoint.php","files":["src/Api/Endpoint.php"],"actual":1,"unavailableReason":null,"comparison":"below","expected":1,"mood":"should"}}]}</script>
+<script>(() => {
+  const data = JSON.parse(document.getElementById('archunit-data').textContent);
+  const control = document.getElementById('graph-focus');
+  if (!control || !data.graph) return;
+  const nodes = Array.from(document.querySelectorAll('[data-graph-node]'));
+  const edges = Array.from(document.querySelectorAll('[data-graph-edge]'));
+  const status = document.getElementById('graph-status');
+  const refresh = () => {
+    const focus = control.value;
+    const visible = new Set(focus ? [focus] : nodes.map(row => row.dataset.graphNode));
+    let shownEdges = 0;
+    for (const edge of edges) {
+      const matches = !focus || edge.dataset.source === focus || edge.dataset.target === focus;
+      edge.hidden = !matches;
+      if (matches) {
+        shownEdges++;
+        visible.add(edge.dataset.source);
+        visible.add(edge.dataset.target);
+      }
+    }
+    for (const node of nodes) node.hidden = !visible.has(node.dataset.graphNode);
+    status.textContent = `${visible.size} of ${data.graph.nodes.length} nodes, ` +
+      `${shownEdges} of ${data.graph.edges.length} dependencies`;
+  };
+  control.addEventListener('change', refresh);
+  refresh();
+})();</script>
+</body></html>
