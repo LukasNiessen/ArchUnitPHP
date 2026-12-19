@@ -90,6 +90,16 @@ final readonly class MetricSelection
         return $this->refine(MatchTarget::Path, ...$patterns);
     }
 
+    public function except(Pattern|string ...$patterns): self
+    {
+        return new self(
+            $this->project,
+            $this->scope,
+            $this->selection->except(MatchTarget::MetricName, ...$patterns),
+            $this->grouping,
+        );
+    }
+
     public function metric(StructuralMetric|CohesionMetric|CouplingMetric $metric): MetricQuery
     {
         if ($metric instanceof CohesionMetric || $metric instanceof CouplingMetric) {

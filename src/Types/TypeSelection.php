@@ -34,6 +34,11 @@ final readonly class TypeSelection
         return new TypePredicates($this, RuleMood::ShouldNot);
     }
 
+    public function except(Pattern|string ...$patterns): self
+    {
+        return new self($this->project, $this->selection->except(MatchTarget::TypeName, ...$patterns));
+    }
+
     /**
      * @param list<TypeInfo> $types
      * @return list<TypeInfo>

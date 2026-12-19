@@ -50,6 +50,11 @@ final readonly class LayerSelector
         return new self($this->selection->with(MatchTarget::TypeName, ...$patterns));
     }
 
+    public function except(Pattern|string ...$patterns): self
+    {
+        return new self($this->selection->except(MatchTarget::Path, ...$patterns));
+    }
+
     /** @internal */
     public function matches(string $file, string $namespace, ?string $type): bool
     {

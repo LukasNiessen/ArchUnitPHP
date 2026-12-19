@@ -8,7 +8,9 @@ use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\Matching\Matcher;
+use ArchUnitPHP\Common\Matching\MatchTarget;
 use ArchUnitPHP\Common\Matching\Pattern;
+use ArchUnitPHP\Common\Matching\PatternSet;
 use ArchUnitPHP\Common\Reporting\GraphReportData;
 use ArchUnitPHP\Common\Reporting\GraphReportSource;
 use JsonSerializable;
@@ -82,15 +84,20 @@ final readonly class GraphSnapshot implements JsonSerializable, GraphReportSourc
 
     public function excluding(Pattern|string ...$patterns): self
     {
-        $matches = $this->matching(Matcher::path(...$patterns));
+        $selection = PatternSet::all()->excluding(MatchTarget::Path, ...$patterns);
         $selected = [];
         foreach ($this->nodes as $node) {
-            if (!isset($matches[$node->id])) {
+            if ($selection->matches(static fn (): array => [$node->label, $node->id])) {
                 $selected[$node->id] = true;
             }
         }
 
         return $this->induced($selected);
+    }
+
+    public function except(Pattern|string ...$patterns): self
+    {
+        return $this->excluding(...$patterns);
     }
 
     public function render(GraphFormat $format): string

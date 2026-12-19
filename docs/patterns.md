@@ -27,3 +27,28 @@ PHP versions. Globs become anchored expressions with quoted literals. Explicit r
 PCRE features and run under the host's PCRE resource settings. Keep regex selectors in trusted
 architecture tests. A resource limit failure stops the check instead of being treated as an
 ordinary non-match. [PHP PCRE settings](https://www.php.net/manual/en/pcre.configuration.php)
+
+## Exclusions
+
+```php
+$files = ArchUnit::files()->inFolder('src/**')->except('src/Generated/**');
+$rule = $files->shouldNot()->dependOnFiles()->inFolder('src/Infrastructure/**')
+    ->except('src/Infrastructure/Contracts/**');
+```
+
+File, external-module, type, namespace, layer, slice, and metric selectors support immutable
+`except()` companions. An exclusion uses the target of the preceding positive selector, for
+example, the folder after `inFolder()`, kind after `ofKind()`, and name after `withName()`.
+Without a preceding positive selector the default is the file or module path, qualified type or
+namespace name, slice name, metric subject name, or layer file path respectively.
+
+Patterns in each positive selector combine with OR, and successive positive selectors combine
+with AND. A subject or object matching any exclusion is removed after the positive selection.
+Exclusions accumulate across calls, including when a later positive selector adds another
+condition. A selector with multiple candidate values, such as a namespace's files or a type's
+attributes, is excluded when any of its candidates matches. A missing candidate never matches an
+exclusion. Each refinement returns a new builder, so existing branches can be reused.
+
+Graph queries support `except()` and `excluding()` with the same pattern engine. Graph exclusion
+removes matching node labels or IDs and their incident edges at that point in the query chain.
+The empty-subject guard still applies to architecture rules after exclusions.

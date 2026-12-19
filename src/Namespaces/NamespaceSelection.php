@@ -34,6 +34,11 @@ final readonly class NamespaceSelection
         return new NamespacePredicates($this, RuleMood::ShouldNot);
     }
 
+    public function except(Pattern|string ...$patterns): self
+    {
+        return new self($this->project, $this->selection->except(MatchTarget::Namespace, ...$patterns));
+    }
+
     /**
      * @param list<NamespaceInfo> $namespaces
      * @return list<NamespaceInfo>

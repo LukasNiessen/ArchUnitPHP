@@ -35,6 +35,11 @@ final readonly class FileSelection
         return new FilePredicates($this, RuleMood::ShouldNot);
     }
 
+    public function except(Pattern|string ...$patterns): self
+    {
+        return new self($this->project, $this->selection->except(MatchTarget::Path, ...$patterns));
+    }
+
     /**
      * @internal Uses the already analyzed and projected graph.
      * @return list<string>

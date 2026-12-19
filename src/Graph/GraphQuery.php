@@ -57,6 +57,11 @@ final readonly class GraphQuery implements GraphReportSource
         return $this->withQuery(static fn (GraphSnapshot $graph): GraphSnapshot => $graph->excluding(...$patterns));
     }
 
+    public function except(Pattern|string ...$patterns): self
+    {
+        return $this->excluding(...$patterns);
+    }
+
     public function snapshot(?CheckOptions $options = null): GraphSnapshot
     {
         $analysis = $this->project->analyze($options);

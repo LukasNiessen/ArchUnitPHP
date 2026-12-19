@@ -39,6 +39,11 @@ final readonly class SliceSelection
         return new SlicePredicates($this, RuleMood::ShouldNot);
     }
 
+    public function except(Pattern|string ...$patterns): self
+    {
+        return new self($this->project, $this->mapping, $this->selection->except(MatchTarget::SliceName, ...$patterns));
+    }
+
     public function snapshot(?CheckOptions $options = null): SliceSnapshot
     {
         $full = SliceProjector::project($this->project->analyze($options), $this->mapping);

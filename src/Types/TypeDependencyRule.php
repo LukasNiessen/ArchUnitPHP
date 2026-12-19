@@ -29,6 +29,15 @@ final readonly class TypeDependencyRule implements Checkable
     ) {
     }
 
+    public function except(Pattern|string ...$patterns): self
+    {
+        return new self(
+            $this->subjects,
+            $this->mood,
+            ($this->objects ?? PatternSet::all())->except(MatchTarget::TypeName, ...$patterns),
+        );
+    }
+
     public function check(?CheckOptions $options = null): array
     {
         $objects = $this->objects ?? throw new UserError('A type dependency rule requires an object selector.');
