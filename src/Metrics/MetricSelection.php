@@ -6,9 +6,11 @@ namespace ArchUnitPHP\Metrics;
 
 use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
 use ArchUnitPHP\Common\Extraction\ProjectContext;
+use ArchUnitPHP\Common\FluentApi\ExtractionStrictness;
 use ArchUnitPHP\Common\Matching\MatchTarget;
 use ArchUnitPHP\Common\Matching\Pattern;
 use ArchUnitPHP\Common\Matching\PatternSet;
+use ArchUnitPHP\Common\Projection\NodeGrouping;
 use ArchUnitPHP\Common\Source\ProjectRelativePath;
 
 final readonly class MetricSelection
@@ -17,6 +19,7 @@ final readonly class MetricSelection
         public ProjectContext $project,
         public MetricScope $scope,
         private PatternSet $selection,
+        private ?NodeGrouping $grouping = null,
     ) {
     }
 
@@ -44,6 +47,16 @@ final readonly class MetricSelection
     public function forTypes(): self
     {
         return new self($this->project, MetricScope::Type, $this->selection);
+    }
+
+    public function forPackages(): self
+    {
+        return new self($this->project, MetricScope::Package, $this->selection);
+    }
+
+    public function forSlices(NodeGrouping $grouping): self
+    {
+        return new self($this->project, MetricScope::Slice, $this->selection, $grouping);
     }
 
     public function withName(Pattern|string ...$patterns): self
@@ -76,9 +89,9 @@ final readonly class MetricSelection
         return $this->refine(MatchTarget::Path, ...$patterns);
     }
 
-    public function metric(StructuralMetric|CohesionMetric $metric): MetricQuery
+    public function metric(StructuralMetric|CohesionMetric|CouplingMetric $metric): MetricQuery
     {
-        if ($metric instanceof CohesionMetric) {
+        if ($metric instanceof CohesionMetric || $metric instanceof CouplingMetric) {
             return new MetricQuery($this, $metric->definition(), $metric->measure(...));
         }
 
@@ -95,16 +108,19 @@ final readonly class MetricSelection
      * @return list<MetricSubject>
      * @internal
      */
-    public function subjects(ProjectAnalysis $analysis): array
-    {
+    public function subjects(
+        ProjectAnalysis $analysis,
+        ExtractionStrictness $strictness = ExtractionStrictness::Strict,
+    ): array {
         return array_values(array_filter(
-            (new MetricSubjects($analysis))->collect($this->scope),
+            (new MetricSubjects($analysis, $strictness === ExtractionStrictness::Permissive))
+                ->collect($this->scope, $this->grouping),
             fn (MetricSubject $subject): bool => $subject->matches($this->selection),
         ));
     }
 
     private function refine(MatchTarget $target, Pattern|string ...$patterns): self
     {
-        return new self($this->project, $this->scope, $this->selection->with($target, ...$patterns));
+        return new self($this->project, $this->scope, $this->selection->with($target, ...$patterns), $this->grouping);
     }
 }

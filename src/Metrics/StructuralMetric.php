@@ -10,6 +10,7 @@ enum StructuralMetric: string
     case NamespaceCount = 'namespace-count';
     case NamedTypeCount = 'named-type-count';
     case ClassCount = 'class-count';
+    case AbstractClassCount = 'abstract-class-count';
     case InterfaceCount = 'interface-count';
     case TraitCount = 'trait-count';
     case EnumCount = 'enum-count';
@@ -29,6 +30,7 @@ enum StructuralMetric: string
             self::NamespaceCount => ['Namespaces', 'Distinct declared namespaces including the global namespace.'],
             self::NamedTypeCount => ['Named types', 'Named class, interface, trait, and enum declaration occurrences.'],
             self::ClassCount => ['Classes', 'Named class declaration occurrences, including conditional classes.'],
+            self::AbstractClassCount => ['Abstract classes', 'Named class declarations marked abstract.'],
             self::InterfaceCount => ['Interfaces', 'Named interface declaration occurrences.'],
             self::TraitCount => ['Traits', 'Named trait declaration occurrences.'],
             self::EnumCount => ['Enums', 'Named enum declaration occurrences.'],

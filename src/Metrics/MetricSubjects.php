@@ -5,10 +5,21 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Metrics;
 
 use ArchUnitPHP\Common\Error\AnalysisDiagnostic;
+use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
 use ArchUnitPHP\Common\Extraction\StructureElement;
 use ArchUnitPHP\Common\Extraction\StructureKind;
 use ArchUnitPHP\Common\Projection\NamespaceIndex;
+use ArchUnitPHP\Common\Projection\Edge;
+use ArchUnitPHP\Common\Projection\GraphMappers;
+use ArchUnitPHP\Common\Projection\GraphProjector;
+use ArchUnitPHP\Common\Projection\GroupingProjector;
+use ArchUnitPHP\Common\Projection\GroupingSource;
+use ArchUnitPHP\Common\Projection\MappedEdge;
+use ArchUnitPHP\Common\Projection\NodeGrouping;
+use ArchUnitPHP\Common\Projection\ProjectedGraph;
+use ArchUnitPHP\Common\Projection\SymbolProjector;
+use ArchUnitPHP\Common\Projection\TargetKind;
 
 /** @internal Creates structural measurements from facts collected during the dependency traversal. */
 final readonly class MetricSubjects
@@ -17,7 +28,7 @@ final readonly class MetricSubjects
     /** @var array<string, list<AnalysisDiagnostic>> */
     private array $diagnostics;
 
-    public function __construct(private ProjectAnalysis $analysis)
+    public function __construct(private ProjectAnalysis $analysis, private bool $allowPartial = false)
     {
         $this->namespaces = new NamespaceIndex($analysis);
         $diagnostics = [];
@@ -28,13 +39,15 @@ final readonly class MetricSubjects
     }
 
     /** @return list<MetricSubject> */
-    public function collect(MetricScope $scope): array
+    public function collect(MetricScope $scope, ?NodeGrouping $grouping = null): array
     {
         return match ($scope) {
             MetricScope::Project => [$this->project()],
             MetricScope::File => $this->files(),
             MetricScope::NamespaceNode => $this->namespaces(),
             MetricScope::Type => $this->types(),
+            MetricScope::Package => [$this->package()],
+            MetricScope::Slice => $this->slices($grouping ?? throw new UserError('A slice scope requires a mapping.')),
         };
     }
 
@@ -57,6 +70,8 @@ final readonly class MetricSubjects
     /** @return list<MetricSubject> */
     private function files(): array
     {
+        $graph = GraphProjector::project($this->analysis->graph, GraphMappers::perInternalEdge());
+        $coupling = $this->coupling($graph, array_keys($this->analysis->factsByFile));
         $subjects = [];
         foreach ($this->analysis->factsByFile as $path => $facts) {
             $subjects[] = $this->subject(
@@ -65,6 +80,7 @@ final readonly class MetricSubjects
                 [$path],
                 $this->namespaces->labelsByFile[$path],
                 $facts->structure,
+                coupling: $coupling->input($path, [$path]),
             );
         }
 
@@ -74,6 +90,10 @@ final readonly class MetricSubjects
     /** @return list<MetricSubject> */
     private function namespaces(): array
     {
+        $coupling = $this->coupling(
+            SymbolProjector::namespaces($this->analysis),
+            array_keys($this->analysis->factsByFile),
+        );
         $elementsByNamespace = [];
         foreach ($this->analysis->factsByFile as $facts) {
             foreach ($facts->structure as $element) {
@@ -88,10 +108,88 @@ final readonly class MetricSubjects
                 $files,
                 [$label],
                 $elementsByNamespace[$label] ?? [],
+                coupling: $coupling->input($label, $files),
             );
         }
 
         return $subjects;
+    }
+
+    private function package(): MetricSubject
+    {
+        $manifestName = $this->analysis->source->manifest->data['name'] ?? null;
+        $name = is_string($manifestName) && $manifestName !== '' ? $manifestName : '<project>';
+        $graph = GraphProjector::project(
+            $this->analysis->graph,
+            static fn (Edge $edge): ?MappedEdge => match ($edge->targetKind) {
+                TargetKind::ComposerPackage => new MappedEdge($name, 'composer-package:' . $edge->target),
+                TargetKind::InternalFile => new MappedEdge($name, $name),
+                default => null,
+            },
+        );
+        $files = array_keys($this->analysis->factsByFile);
+        $coupling = $this->coupling($graph, $files);
+        $elements = [];
+        foreach ($this->analysis->factsByFile as $facts) {
+            array_push($elements, ...$facts->structure);
+        }
+
+        return $this->subject(
+            MetricScope::Package,
+            $name,
+            $files,
+            array_keys($this->namespaces->filesByLabel),
+            $elements,
+            coupling: $coupling->input($name, $files),
+        );
+    }
+
+    /** @return list<MetricSubject> */
+    private function slices(NodeGrouping $grouping): array
+    {
+        $projection = GroupingProjector::project($this->analysis, $grouping);
+        $allFiles = [];
+        foreach ($projection->groups as $group) {
+            foreach ($group->files as $file) {
+                $allFiles[$file] = true;
+            }
+        }
+        $coupling = $this->coupling($projection->graph, array_keys($allFiles));
+        $namespaceGrouping = $grouping->sourceKind() === GroupingSource::NamespaceName;
+        $subjects = [];
+        foreach ($projection->groups as $group) {
+            $namespaces = [];
+            $elements = [];
+            $included = array_fill_keys($group->sourceLabels, true);
+            foreach ($group->files as $file) {
+                foreach ($this->namespaces->labelsByFile[$file] as $namespace) {
+                    if (!$namespaceGrouping || isset($included[$namespace])) {
+                        $namespaces[$namespace] = true;
+                    }
+                }
+                foreach ($this->analysis->factsByFile[$file]->structure as $element) {
+                    if (!$namespaceGrouping || isset($included[$this->namespaces->label($element->namespace)])) {
+                        $elements[] = $element;
+                    }
+                }
+            }
+            $subjects[] = $this->subject(
+                MetricScope::Slice,
+                $group->name,
+                $group->files,
+                array_keys($namespaces),
+                $elements,
+                coupling: $coupling->input($group->name, $group->files),
+            );
+        }
+
+        return $subjects;
+    }
+
+    /** @param list<string> $files */
+    private function coupling(ProjectedGraph $graph, array $files): CouplingIndex
+    {
+        return new CouplingIndex($graph, $files, $this->diagnostics, $this->allowPartial);
     }
 
     /** @return list<MetricSubject> */
@@ -149,6 +247,7 @@ final readonly class MetricSubjects
         array $namespaces,
         array $elements,
         ?CohesionInput $cohesion = null,
+        ?CouplingInput $coupling = null,
     ): MetricSubject {
         sort($files, SORT_STRING);
         sort($namespaces, SORT_STRING);
@@ -160,7 +259,17 @@ final readonly class MetricSubjects
             array_push($diagnostics, ...($this->diagnostics[$file] ?? []));
         }
 
-        return new MetricSubject($scope, $name, $files, $namespaces, $counts, $diagnostics, $reason, $cohesion);
+        return new MetricSubject(
+            $scope,
+            $name,
+            $files,
+            $namespaces,
+            $counts,
+            $diagnostics,
+            $reason,
+            $cohesion,
+            $coupling,
+        );
     }
 
     /**
@@ -191,6 +300,9 @@ final readonly class MetricSubjects
             $counts[$metric->value]++;
             if ($element->kind->isNamedType()) {
                 $counts[StructuralMetric::NamedTypeCount->value]++;
+                if ($element->abstract) {
+                    $counts[StructuralMetric::AbstractClassCount->value]++;
+                }
                 if ($element->conditional) {
                     $counts[StructuralMetric::ConditionalTypeCount->value]++;
                 }

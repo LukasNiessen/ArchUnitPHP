@@ -7,10 +7,12 @@ namespace ArchUnitPHP\Slices;
 use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Projection\NamespaceIndex;
+use ArchUnitPHP\Common\Projection\GroupingSource;
+use ArchUnitPHP\Common\Projection\NodeGrouping;
 use ArchUnitPHP\Common\Source\ProjectRelativePath;
 use Closure;
 
-final readonly class SliceMapping
+final readonly class SliceMapping implements NodeGrouping
 {
     /** @param Closure(string): ?string $map */
     private function __construct(public SliceSource $source, private Closure $map)
@@ -78,6 +80,11 @@ final readonly class SliceMapping
     public function label(string $value): ?string
     {
         return ($this->map)($value);
+    }
+
+    public function sourceKind(): GroupingSource
+    {
+        return $this->source === SliceSource::FilePath ? GroupingSource::FilePath : GroupingSource::NamespaceName;
     }
 
     private static function requireDepth(int $depth): void

@@ -1,0 +1,4 @@
+{
+    "name": "archunitphp-fixtures/coupling",
+    "autoload": {"psr-4": {"FixtureCoupling\\": "src"}}
+}

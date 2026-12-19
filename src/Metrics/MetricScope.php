@@ -10,4 +10,6 @@ enum MetricScope: string
     case File = 'file';
     case NamespaceNode = 'namespace';
     case Type = 'type';
+    case Package = 'package';
+    case Slice = 'slice';
 }

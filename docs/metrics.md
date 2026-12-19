@@ -27,6 +27,7 @@ explicit reason. A measured zero is available.
 | --- | --- |
 | `FileCount`, `NamespaceCount` | Distinct analyzed files and declared namespaces represented by the subject, including global and empty namespace blocks. |
 | `NamedTypeCount`, `ClassCount`, `InterfaceCount`, `TraitCount`, `EnumCount` | Syntactic named declarations, including conditional declaration occurrences. Named type count is the sum of the four kinds. |
+| `AbstractClassCount` | Named class declarations marked abstract. |
 | `AnonymousClassCount` | Anonymous class expressions, counted in file, namespace and project scope. |
 | `FunctionCount` | Named function declarations, including conditional declarations. |
 | `ClosureCount` | Anonymous function and arrow function expressions. |
@@ -77,3 +78,37 @@ instance alias or escape, magic property or method dispatch, property hook, incl
 eligible method makes the result unavailable with an explanation. The public `CohesionInput`
 contains the property names, method access sets, and evidence limitations for inspection. Interface,
 enum, project, file and namespace cohesion is unavailable under these instance-based definitions.
+
+## Coupling, instability and abstractness
+
+```php
+use ArchUnitPHP\Metrics\CouplingMetric;
+use ArchUnitPHP\Slices\SliceMapping;
+
+$values = ArchUnit::metrics()->forSlices(SliceMapping::byNamespace('App\\Modules'))
+    ->metric(CouplingMetric::Distance)->results();
+```
+
+`forFiles()`, `forNamespaces()`, `forPackages()`, and `forSlices($mapping)` explicitly determine
+the node vocabulary. `AfferentCoupling` (`Ca`) counts distinct other nodes with an incoming
+dependency to the subject. `EfferentCoupling` (`Ce`) counts distinct nodes the subject depends on.
+File, namespace, and slice coupling considers analyzed internal nodes; external modules and
+within-node edges are excluded. Package coupling uses the analyzed Composer package and its
+observed dependencies on other Composer packages. It measures the analyzed project graph, so
+dependencies from unexamined external consumer projects do not contribute to `Ca`.
+
+`Instability` is `Ce/(Ca+Ce)`, unavailable if both degrees are zero. `Abstractness` is the number
+of declared abstract classes and interfaces divided by all declared classes and interfaces in a
+namespace, package, or slice. Traits and enums are excluded from this ratio. `Distance` is
+`abs(A+I-1)`, and `ZoneOfPainDistance` and `ZoneOfUselessnessDistance` are respectively
+`max(0,1-A-I)` and `max(0,A+I-1)` for separate zone thresholds. The formulas adapt Robert C. Martin's
+[OO Design Quality Metrics (1994)](https://condor.depaul.edu/dmumaugh/OOT/Design-Principles/oodmetrc.pdf)
+to the explicit dependency graph node vocabulary. Abstractness and distance are unavailable for
+file or unsupported scopes and when required denominators are zero.
+
+Unresolved and incomplete extraction never silently becomes a complete graph measurement. In
+Strict and Diagnostic modes, an incomplete source subject makes its outgoing degree unavailable;
+incompleteness anywhere in the participating graph makes incoming degrees unavailable. Permissive
+mode returns the observed resolved relationships, with `CouplingInput` completeness flags and
+the subject's diagnostics retained for inspection. Ratios based on incomplete input then describe
+the observed graph only.

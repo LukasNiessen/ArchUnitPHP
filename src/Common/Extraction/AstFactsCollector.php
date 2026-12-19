@@ -150,6 +150,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
             $this->namespace,
             $name,
             $name !== null && $this->conditionalDepth > 0,
+            $name !== null && $node instanceof Stmt\Class_ && $node->isAbstract(),
         );
 
         if ($name !== null) {

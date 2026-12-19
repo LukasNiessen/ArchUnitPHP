@@ -12,6 +12,7 @@ final readonly class StructureElement
         public string $namespace,
         public ?string $ownerType,
         public bool $conditional = false,
+        public bool $abstract = false,
     ) {
     }
 }

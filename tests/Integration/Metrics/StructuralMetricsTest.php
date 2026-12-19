@@ -18,7 +18,8 @@ final class StructuralMetricsTest extends TestCase
         $selection = ArchUnit::metrics(dirname(__DIR__, 2) . '/Fixtures/Metrics');
         $expected = [
             'file-count' => 7, 'namespace-count' => 3, 'named-type-count' => 5, 'class-count' => 2,
-            'interface-count' => 1, 'trait-count' => 1, 'enum-count' => 1, 'anonymous-class-count' => 1,
+            'abstract-class-count' => 0, 'interface-count' => 1, 'trait-count' => 1, 'enum-count' => 1,
+            'anonymous-class-count' => 1,
             'function-count' => 3, 'closure-count' => 3, 'method-count' => 6, 'property-count' => 5,
             'property-hook-count' => 0, 'conditional-type-count' => 1, 'conditional-function-count' => 1,
         ];

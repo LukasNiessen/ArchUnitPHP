@@ -23,9 +23,10 @@ final readonly class MetricQuery
     /** @return list<MetricResult> */
     public function results(?CheckOptions $options = null): array
     {
+        $options ??= new CheckOptions();
         $analysis = $this->selection->project->analyze($options);
         $results = [];
-        foreach ($this->selection->subjects($analysis) as $subject) {
+        foreach ($this->selection->subjects($analysis, $options->strictness) as $subject) {
             $results[] = new MetricResult($this->definition, $subject, ($this->measure)($subject));
         }
 
