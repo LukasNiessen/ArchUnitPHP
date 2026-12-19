@@ -1,0 +1,9 @@
+{
+    "name": "forbidden/toolkit",
+    "version": "1.0.0",
+    "autoload": {
+        "psr-4": {
+            "Forbidden\\Library\\": "src"
+        }
+    }
+}

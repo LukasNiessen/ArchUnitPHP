@@ -1,0 +1,11 @@
+{
+    "name": "archunitphp-fixtures/dogfood-violation",
+    "autoload": {
+        "psr-4": {
+            "ArchUnitPHP\\": "src"
+        }
+    },
+    "require": {
+        "forbidden/toolkit": "1.0.0"
+    }
+}

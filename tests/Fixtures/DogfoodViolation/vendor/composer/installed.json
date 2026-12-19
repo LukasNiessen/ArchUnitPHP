@@ -1,0 +1,14 @@
+{
+    "packages": [
+        {
+            "name": "forbidden/toolkit",
+            "version": "1.0.0",
+            "install-path": "../forbidden/toolkit",
+            "autoload": {
+                "psr-4": {
+                    "Forbidden\\Library\\": "src"
+                }
+            }
+        }
+    ]
+}
