@@ -11,10 +11,12 @@ use ArchUnitPHP\Common\Extraction\StructureElement;
 use ArchUnitPHP\Common\Extraction\StructureKind;
 use ArchUnitPHP\Common\Projection\NamespaceIndex;
 use ArchUnitPHP\Common\Projection\Edge;
+use ArchUnitPHP\Common\Projection\DependencyEvidence;
 use ArchUnitPHP\Common\Projection\GraphMappers;
 use ArchUnitPHP\Common\Projection\GraphProjector;
 use ArchUnitPHP\Common\Projection\GroupingProjector;
 use ArchUnitPHP\Common\Projection\GroupingSource;
+use ArchUnitPHP\Common\Projection\ImportKind;
 use ArchUnitPHP\Common\Projection\MappedEdge;
 use ArchUnitPHP\Common\Projection\NodeGrouping;
 use ArchUnitPHP\Common\Projection\ProjectedGraph;
@@ -27,6 +29,8 @@ final readonly class MetricSubjects
     private NamespaceIndex $namespaces;
     /** @var array<string, list<AnalysisDiagnostic>> */
     private array $diagnostics;
+    /** @var array<string, list<Edge>> */
+    private array $dependencies;
 
     public function __construct(private ProjectAnalysis $analysis, private bool $allowPartial = false)
     {
@@ -36,6 +40,11 @@ final readonly class MetricSubjects
             $diagnostics[$diagnostic->location->path][] = $diagnostic;
         }
         $this->diagnostics = $diagnostics;
+        $dependencies = [];
+        foreach ($analysis->graph as $edge) {
+            $dependencies[$edge->source][] = $edge;
+        }
+        $this->dependencies = $dependencies;
     }
 
     /** @return list<MetricSubject> */
@@ -109,6 +118,7 @@ final readonly class MetricSubjects
                 [$label],
                 $elementsByNamespace[$label] ?? [],
                 coupling: $coupling->input($label, $files),
+                namespaceScoped: true,
             );
         }
 
@@ -180,6 +190,7 @@ final readonly class MetricSubjects
                 array_keys($namespaces),
                 $elements,
                 coupling: $coupling->input($group->name, $group->files),
+                namespaceScoped: $namespaceGrouping,
             );
         }
 
@@ -248,6 +259,7 @@ final readonly class MetricSubjects
         array $elements,
         ?CohesionInput $cohesion = null,
         ?CouplingInput $coupling = null,
+        bool $namespaceScoped = false,
     ): MetricSubject {
         sort($files, SORT_STRING);
         sort($namespaces, SORT_STRING);
@@ -255,8 +267,29 @@ final readonly class MetricSubjects
         $reason = $scope === MetricScope::Type && $counts[StructuralMetric::NamedTypeCount->value] !== 1
             ? 'The named type has ambiguous or duplicate declarations.' : null;
         $diagnostics = [];
+        $sources = [];
+        $dependencies = [];
+        $namespaceSet = array_fill_keys($namespaces, true);
         foreach ($files as $file) {
             array_push($diagnostics, ...($this->diagnostics[$file] ?? []));
+            $sources[$file] = $this->analysis->sourceContents[$file];
+            foreach ($this->dependencies[$file] ?? [] as $edge) {
+                $items = array_values(array_filter(
+                    $edge->evidence,
+                    fn (DependencyEvidence $item): bool => $this->matchesEvidence(
+                        $item,
+                        $file,
+                        $scope,
+                        $name,
+                        $namespaceScoped,
+                        $namespaceSet,
+                    ),
+                ));
+                if ($items !== []) {
+                    $dependencies[] = count($items) === count($edge->evidence) ? $edge
+                        : new Edge($edge->source, $edge->target, $edge->targetKind, $items);
+                }
+            }
         }
 
         return new MetricSubject(
@@ -269,7 +302,35 @@ final readonly class MetricSubjects
             $reason,
             $cohesion,
             $coupling,
+            $sources,
+            $dependencies,
         );
+    }
+
+    /** @param array<string, true> $namespaces */
+    private function matchesEvidence(
+        DependencyEvidence $item,
+        string $file,
+        MetricScope $scope,
+        string $name,
+        bool $namespaceScoped,
+        array $namespaces,
+    ): bool {
+        if ($item->kind === ImportKind::Self) {
+            return false;
+        }
+        if ($scope === MetricScope::Type) {
+            return $item->sourceType !== null && strcasecmp($item->sourceType, $name) === 0;
+        }
+        if (!$namespaceScoped) {
+            return true;
+        }
+        if ($item->sourceNamespace !== null) {
+            return isset($namespaces[$this->namespaces->label($item->sourceNamespace)]);
+        }
+        $labels = $this->namespaces->labelsByFile[$file];
+
+        return count($labels) === 1 && isset($namespaces[$labels[0]]);
     }
 
     /**

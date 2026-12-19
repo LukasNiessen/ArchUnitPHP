@@ -12,6 +12,7 @@ use ArchUnitPHP\Common\Matching\Pattern;
 use ArchUnitPHP\Common\Matching\PatternSet;
 use ArchUnitPHP\Common\Projection\NodeGrouping;
 use ArchUnitPHP\Common\Source\ProjectRelativePath;
+use Throwable;
 
 final readonly class MetricSelection
 {
@@ -101,6 +102,41 @@ final readonly class MetricSelection
             static fn (MetricSubject $subject): MetricValue => $subject->unavailableReason === null
                 ? MetricValue::available($subject->count($metric))
                 : MetricValue::unavailable($subject->unavailableReason),
+        );
+    }
+
+    /** @param callable(MetricSubject): mixed $measure Must return a finite number or MetricValue. */
+    public function customMetric(MetricDefinition $definition, callable $measure): MetricQuery
+    {
+        return new MetricQuery(
+            $this,
+            $definition,
+            static function (MetricSubject $subject) use ($definition, $measure): MetricValue {
+                try {
+                    $value = $measure($subject);
+                } catch (Throwable $error) {
+                    throw new CustomMetricError(
+                        'The custom metric threw an exception.',
+                        $definition->id,
+                        $subject->scope,
+                        $subject->name,
+                        $error,
+                    );
+                }
+                if ($value instanceof MetricValue) {
+                    return $value;
+                }
+                if ((!is_int($value) && !is_float($value)) || (is_float($value) && !is_finite($value))) {
+                    throw new CustomMetricError(
+                        'A custom metric must return a finite number or MetricValue.',
+                        $definition->id,
+                        $subject->scope,
+                        $subject->name,
+                    );
+                }
+
+                return MetricValue::available($value);
+            },
         );
     }
 

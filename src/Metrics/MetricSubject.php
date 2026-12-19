@@ -8,6 +8,8 @@ use ArchUnitPHP\Common\Error\AnalysisDiagnostic;
 use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Matching\MatchTarget;
 use ArchUnitPHP\Common\Matching\PatternSet;
+use ArchUnitPHP\Common\Projection\Edge;
+use ArchUnitPHP\Common\Source\ProjectRelativePath;
 
 final readonly class MetricSubject
 {
@@ -16,6 +18,8 @@ final readonly class MetricSubject
      * @param list<string> $namespaces
      * @param array<string, int> $counts
      * @param list<AnalysisDiagnostic> $diagnostics
+     * @param array<string, string> $sourceContents
+     * @param list<Edge> $dependencies
      * @internal
      */
     public function __construct(
@@ -28,6 +32,8 @@ final readonly class MetricSubject
         public ?string $unavailableReason = null,
         public ?CohesionInput $cohesion = null,
         public ?CouplingInput $coupling = null,
+        public array $sourceContents = [],
+        public array $dependencies = [],
     ) {
         foreach (StructuralMetric::cases() as $metric) {
             if (!isset($counts[$metric->value]) || $counts[$metric->value] < 0) {
@@ -39,6 +45,13 @@ final readonly class MetricSubject
     public function count(StructuralMetric $metric): int
     {
         return $this->counts[$metric->value];
+    }
+
+    public function sourceText(string $path): string
+    {
+        $file = (new ProjectRelativePath($path))->value;
+
+        return $this->sourceContents[$file] ?? throw new UserError('File is outside the metric subject: ' . $file);
     }
 
     /** @internal */

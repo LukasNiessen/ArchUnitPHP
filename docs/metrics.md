@@ -112,3 +112,37 @@ incompleteness anywhere in the participating graph makes incoming degrees unavai
 mode returns the observed resolved relationships, with `CouplingInput` completeness flags and
 the subject's diagnostics retained for inspection. Ratios based on incomplete input then describe
 the observed graph only.
+
+## Custom metrics
+
+```php
+use ArchUnitPHP\Metrics\MetricDefinition;
+use ArchUnitPHP\Metrics\MetricSubject;
+use ArchUnitPHP\Metrics\MetricValue;
+
+$definition = new MetricDefinition('custom.method-density', 'Method density',
+    'Declared methods per property.', 'ratio');
+
+$values = ArchUnit::metrics()->forTypes()->customMetric($definition,
+    static function (MetricSubject $subject): MetricValue {
+        $properties = $subject->count(StructuralMetric::PropertyCount);
+        return $properties === 0 ? MetricValue::unavailable('No declared properties.')
+            : MetricValue::available($subject->count(StructuralMetric::MethodCount) / $properties);
+    })->results();
+```
+
+Metric IDs use lowercase ASCII words separated by dots or hyphens. Definitions also require
+nonempty label, description and unit values. Callbacks run exactly once per selected subject at
+evaluation time, in deterministic subject order. They receive immutable `MetricSubject` values
+with structural counts, captured `sourceText($path)` and `sourceContents`, file membership,
+dependency evidence, diagnostics and the applicable coupling/cohesion inputs. Namespace and type
+dependency evidence is attributed to the respective source scope. Source text remains the complete
+captured constituent file, even when it contains multiple namespaces or types. The library never
+passes parser nodes or invokes the analyzed PHP code.
+
+For example, a file metric can count bytes using `strlen($subject->sourceText($subject->name))`;
+a namespace metric can count `$subject->dependencies`; and a type metric can use declared member
+counts or `$subject->cohesion`. Return a finite integer or float, or a `MetricValue`. Unavailable
+measurements require an explicit explanation. Nulls, booleans, numeric strings, NaN and infinities
+are invalid return values. Callback exceptions and invalid returns raise `CustomMetricError` with
+the metric ID and subject identity. The previous exception is preserved.
