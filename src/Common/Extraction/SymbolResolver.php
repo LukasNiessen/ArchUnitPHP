@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Common\Extraction;
 
 /** @internal */
-final class SymbolResolver
+final class SymbolResolver implements SymbolLookup
 {
     /** @var array<string, list<SymbolDeclaration>> */
     private array $index = [];

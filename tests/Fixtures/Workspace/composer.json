@@ -1,0 +1,22 @@
+{
+    "name": "workspace/root",
+    "version": "1.0.0",
+    "autoload": {
+        "psr-4": {
+            "WorkspaceRoot\\": "src"
+        }
+    },
+    "require": {
+        "workspace/alpha": "1.0.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/*"
+        },
+        {
+            "type": "path",
+            "url": "packages/alpha/nested/*"
+        }
+    ]
+}

@@ -79,6 +79,7 @@ final class MetricReportRenderer
                 'scope' => $result->subject->scope->value,
                 'subject' => $result->subject->name,
                 'files' => $result->subject->files,
+                'packages' => $result->subject->packages,
                 'value' => $result->measurement->value,
                 'unavailableReason' => $result->measurement->reason,
             ], $results),

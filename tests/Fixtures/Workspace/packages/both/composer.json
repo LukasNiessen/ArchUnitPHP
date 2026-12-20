@@ -1,0 +1,13 @@
+{
+    "name": "workspace/both",
+    "version": "1.0.0",
+    "autoload": {
+        "psr-4": {
+            "Both\\": "src"
+        }
+    },
+    "require": {
+        "workspace/alpha": "1.0.0",
+        "workspace/beta": "1.0.0"
+    }
+}

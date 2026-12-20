@@ -38,7 +38,7 @@ final readonly class TargetClassifier
             return new DependencyTarget(TargetKind::InternalFile, $declaration->location->path, $declaration->name);
         }
 
-        $external = $this->external($reference->kind, $reference->name);
+        $external = $this->external($reference->kind, $reference->name, $reference->location->path);
         if ($external !== null) {
             return $external;
         }
@@ -48,7 +48,7 @@ final readonly class TargetClassifier
         }
 
         return $reference->fallbackName === null ? $unknown : (
-            $this->external($reference->kind, $reference->fallbackName) ?? $unknown
+            $this->external($reference->kind, $reference->fallbackName, $reference->location->path) ?? $unknown
         );
     }
 
@@ -85,14 +85,14 @@ final readonly class TargetClassifier
         return new DependencyTarget(TargetKind::Unresolved, $resolution->target, diagnostic: $code);
     }
 
-    private function external(SymbolKind $kind, string $name): ?DependencyTarget
+    private function external(SymbolKind $kind, string $name, string $sourceFile): ?DependencyTarget
     {
         $platform = $this->platform->find($kind, $name);
         if ($platform !== null) {
             return $platform;
         }
 
-        $owners = $this->packages->owners($kind, $name);
+        $owners = $this->packages->owners($kind, $name, $sourceFile);
 
         return match (count($owners)) {
             0 => null,

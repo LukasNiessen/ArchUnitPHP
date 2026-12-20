@@ -20,6 +20,8 @@ or by the first specified number of path segments. `collapseToNamespaces()` uses
 namespace blocks, including `<global>`. Projection omits dependencies within the same node. External,
 resource, and unresolved targets have distinct node kinds; namespace projection retains a file
 endpoint when an unresolved reference in a multi-namespace file has no more precise attribution.
+`collapseToPackages()` uses selected Composer package ownership, including internal workspace
+packages and distinct external Composer module nodes. See [Composer workspaces](workspaces.md).
 
 Node IDs combine the kind and label, for example `internal-file:src/Service.php` and
 `composer-package:vendor/package`. Each node contains the list of analyzed files it represents.

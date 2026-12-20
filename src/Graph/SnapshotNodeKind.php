@@ -9,6 +9,7 @@ enum SnapshotNodeKind: string
     case File = 'internal-file';
     case Folder = 'folder';
     case NamespaceNode = 'namespace';
+    case InternalPackage = 'internal-package';
     case ComposerPackage = 'composer-package';
     case PlatformSymbol = 'platform-symbol';
     case ExtensionSymbol = 'extension-symbol';

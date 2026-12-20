@@ -11,11 +11,15 @@ use UnexpectedValueException;
 
 final class ProjectLocator
 {
-    /** @param list<string>|null $analysisRoots Explicit project-relative files or directories. */
+    /**
+     * @param list<string>|null $analysisRoots Explicit project-relative files or directories.
+     * @param list<string>|null $workspaceRoots
+     */
     public function locate(
         ?string $location = null,
         ?array $analysisRoots = null,
         bool $includeDev = true,
+        ?array $workspaceRoots = null,
     ): ProjectSource {
         if ($analysisRoots === []) {
             throw new UserError('An explicit source scope needs at least one path.');
@@ -23,6 +27,27 @@ final class ProjectLocator
 
         $root = $this->root($location);
         $manifest = ComposerManifest::read($root . '/composer.json');
+        if ($workspaceRoots !== null) {
+            return $this->workspace($root, $manifest, $analysisRoots, $includeDev, $workspaceRoots);
+        }
+
+        return new ProjectSource($root, $manifest, $this->discover($root, $manifest, $analysisRoots, $includeDev));
+    }
+
+    /**
+     * @param list<string>|null $analysisRoots
+     * @return array<string, string>
+     */
+    private function discover(
+        string $root,
+        ComposerManifest $manifest,
+        ?array $analysisRoots,
+        bool $includeDev,
+        bool $workspace = false,
+    ): array {
+        if ($analysisRoots === []) {
+            return [];
+        }
         $roots = $analysisRoots ?? $manifest->autoload->roots();
         $classmap = $analysisRoots === null ? $manifest->autoload->classmap : [];
         if ($analysisRoots === null && $includeDev) {
@@ -53,10 +78,12 @@ final class ProjectLocator
 
             if (str_contains($relative, '*') && in_array($path, $classmap, true)) {
                 $prefix = ComposerPath::literalPrefix($relative);
-                $this->verifyRoot($root, $prefix);
+                if (!$this->verifyRoot($root, $prefix, $workspace)) {
+                    continue;
+                }
                 $candidates = [];
                 $seen = [];
-                $this->scan($root, $prefix, $excluded, $candidates, $seen);
+                $this->scan($root, $prefix, $excluded, $candidates, $seen, $workspace);
                 $matcher = ComposerPath::treeMatcher($relative);
                 foreach ($candidates as $candidate => $absolute) {
                     if ($matcher->matches($candidate)) {
@@ -67,13 +94,83 @@ final class ProjectLocator
                 continue;
             }
 
-            $this->verifyRoot($root, $relative);
-            $this->scan($root, $relative, $excluded, $files, $visited);
+            if ($this->verifyRoot($root, $relative, $workspace)) {
+                $this->scan($root, $relative, $excluded, $files, $visited, $workspace);
+            }
         }
 
         ksort($files, SORT_STRING);
 
-        return new ProjectSource($root, $manifest, $files);
+        return $files;
+    }
+
+    /**
+     * @param list<string>|null $analysisRoots
+     * @param list<string> $workspaceRoots
+     */
+    private function workspace(
+        string $root,
+        ComposerManifest $manifest,
+        ?array $analysisRoots,
+        bool $includeDev,
+        array $workspaceRoots,
+    ): ProjectSource {
+        $selected = WorkspaceRoots::discover($root, $manifest, $workspaceRoots);
+        foreach ($analysisRoots ?? [] as $scopeRoot) {
+            $normalized = ComposerPath::normalize($scopeRoot)
+                ?? throw new UserError('Analysis roots must be relative to the project without parent segments.');
+            $this->verifyRoot($root, $normalized, false);
+        }
+        $packages = [];
+        $files = [];
+        $names = [];
+        $allRoots = [['', $manifest]];
+        foreach ($selected as $relative) {
+            try {
+                $allRoots[] = [$relative, ComposerManifest::read($root . '/' . $relative . '/composer.json')];
+            } catch (SourceError $error) {
+                throw new SourceError(
+                    'Cannot read nested workspace Composer manifest.',
+                    $relative . '/composer.json',
+                    $error,
+                );
+            }
+        }
+        foreach ($allRoots as [$relative, $packageManifest]) {
+            $absolute = $relative === '' ? $root : (realpath($root . '/' . $relative) ?: $root . '/' . $relative);
+            $scope = WorkspaceRoots::scope($analysisRoots, $relative);
+            $localFiles = $this->discover($absolute, $packageManifest, $scope, $includeDev, workspace: true);
+            $packageFiles = [];
+            foreach ($localFiles as $path => $file) {
+                $key = $relative === '' ? $path : $relative . '/' . $path;
+                $packageFiles[$key] = $file;
+                $files[$key] = $file;
+            }
+            if ($relative === '') {
+                $package = SourcePackage::root($absolute, $packageManifest, $packageFiles);
+            } else {
+                $name = $packageManifest->data['name'] ?? null;
+                if (!is_string($name) || preg_match('~\A[a-z0-9_.-]+/[a-z0-9_.-]+\z~', $name) !== 1) {
+                    throw new SourceError(
+                        'A nested workspace package needs a valid Composer name.',
+                        $relative . '/composer.json',
+                    );
+                }
+                $package = new SourcePackage($name, $relative, $absolute, $packageManifest, $packageFiles);
+            }
+            $key = strtolower($package->name);
+            if (isset($names[$key])) {
+                throw new SourceError(
+                    'Workspace package names must be distinct.',
+                    $relative === '' ? 'composer.json' : $relative . '/composer.json',
+                );
+            }
+            $names[$key] = true;
+            $packages[] = $package;
+        }
+        ksort($files, SORT_STRING);
+
+        return new ProjectSource($root, $manifest, $files, $packages);
     }
 
     private function root(?string $location): string
@@ -109,10 +206,10 @@ final class ProjectLocator
         throw new SourceError('No composer.json file was found in the current directory or its parents.');
     }
 
-    private function verifyRoot(string $root, string $relative): void
+    private function verifyRoot(string $root, string $relative, bool $workspace): bool
     {
         if ($relative === '') {
-            return;
+            return true;
         }
 
         $candidate = $root;
@@ -121,11 +218,16 @@ final class ProjectLocator
             if (is_link($candidate)) {
                 throw new SourceError('A configured source path crosses a symbolic link.', $relative);
             }
+            if ($workspace && is_dir($candidate) && is_file($candidate . '/composer.json')) {
+                return false;
+            }
         }
 
         if (!file_exists($candidate)) {
             throw new SourceError('A configured source path does not exist.', $relative);
         }
+
+        return true;
     }
 
     /**
@@ -133,8 +235,14 @@ final class ProjectLocator
      * @param array<string, string> $files
      * @param array<string, true> $visited
      */
-    private function scan(string $root, string $relative, array $excluded, array &$files, array &$visited): void
-    {
+    private function scan(
+        string $root,
+        string $relative,
+        array $excluded,
+        array &$files,
+        array &$visited,
+        bool $workspace,
+    ): void {
         foreach ($excluded as $path) {
             if ($relative === $path || str_starts_with($relative, $path . '/')) {
                 return;
@@ -158,6 +266,9 @@ final class ProjectLocator
         }
 
         if (is_dir($resolved)) {
+            if ($workspace && $relative !== '' && is_file($resolved . '/composer.json')) {
+                return;
+            }
             try {
                 $entries = new FilesystemIterator($resolved, FilesystemIterator::SKIP_DOTS);
             } catch (UnexpectedValueException $error) {
@@ -178,7 +289,14 @@ final class ProjectLocator
                     throw new SourceError('A native source path contains a literal backslash.');
                 }
 
-                $this->scan($root, $relative === '' ? $name : "$relative/$name", $excluded, $files, $visited);
+                $this->scan(
+                    $root,
+                    $relative === '' ? $name : "$relative/$name",
+                    $excluded,
+                    $files,
+                    $visited,
+                    $workspace,
+                );
             }
         } elseif (
             is_file($resolved) && in_array(strtolower(pathinfo($relative, PATHINFO_EXTENSION)), ['php', 'inc'], true)

@@ -24,3 +24,7 @@ the original source file locations, including dependencies between types declare
 `CycleOptions`. Conditional or duplicate declarations remain diagnostics. Dependency completeness
 is checked conservatively for the source files of selected types. Anonymous classes and runtime
 dispatch do not become guessed named-type nodes.
+
+In a multi-package [Composer workspace](workspaces.md), type nodes use the package-qualified
+`package/name::Php\\Type` label to preserve separately scoped declarations. `TypeInfo::name`
+and the fluent name selectors continue to use the qualified PHP type name.

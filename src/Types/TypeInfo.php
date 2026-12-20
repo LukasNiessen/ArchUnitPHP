@@ -28,6 +28,8 @@ final readonly class TypeInfo
         public string $name,
         public SourceLocation $location,
         TypeDeclarationDetails $details,
+        public string $label,
+        public ?string $package,
     ) {
         if ($name === '' || preg_match('//u', $name) !== 1) {
             throw new SourceError(
@@ -61,7 +63,14 @@ final readonly class TypeInfo
                 }
                 $details = $declaration->typeDetails
                     ?? throw new SourceError('Type declaration metadata is missing.', $declaration->location->path);
-                $types[] = new self($kind, $declaration->name, $declaration->location, $details);
+                $types[] = new self(
+                    $kind,
+                    $declaration->name,
+                    $declaration->location,
+                    $details,
+                    $analysis->source->typeLabel($declaration->location->path, $declaration->name),
+                    $analysis->source->packageForFile($declaration->location->path)?->name,
+                );
             }
         }
 

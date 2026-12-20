@@ -65,7 +65,8 @@ final class SymbolProjector
         foreach ($analysis->factsByFile as $path => $file) {
             foreach ($file->declarations as $declaration) {
                 if ($declaration->kind->isType()) {
-                    yield [new MappedEdge($declaration->name, $declaration->name), new Edge(
+                    $label = $analysis->source->typeLabel($path, $declaration->name);
+                    yield [new MappedEdge($label, $label), new Edge(
                         $path,
                         $path,
                         TargetKind::InternalFile,
@@ -81,7 +82,9 @@ final class SymbolProjector
             }
             foreach ($edge->evidence as $item) {
                 if ($item->sourceType !== null && $item->targetType !== null) {
-                    yield [new MappedEdge($item->sourceType, $item->targetType), new Edge(
+                    $source = $analysis->source->typeLabel($edge->source, $item->sourceType);
+                    $target = $analysis->source->typeLabel($edge->target, $item->targetType);
+                    yield [new MappedEdge($source, $target), new Edge(
                         $edge->source,
                         $edge->target,
                         $edge->targetKind,

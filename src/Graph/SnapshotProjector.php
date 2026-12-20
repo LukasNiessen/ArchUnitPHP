@@ -20,15 +20,22 @@ final class SnapshotProjector
             SnapshotProjection::Files => SnapshotNodeKind::File,
             SnapshotProjection::Folders => SnapshotNodeKind::Folder,
             SnapshotProjection::Namespaces => SnapshotNodeKind::NamespaceNode,
+            SnapshotProjection::Packages => SnapshotNodeKind::InternalPackage,
         };
 
         $members = [];
+        if ($metadata->projection === SnapshotProjection::Packages) {
+            foreach ($analysis->source->packages as $package) {
+                $members[$package->name] = [];
+            }
+        }
         $idsByFile = [];
         foreach (array_keys($analysis->factsByFile) as $path) {
             $labels = match ($metadata->projection) {
                 SnapshotProjection::Files => [$path],
                 SnapshotProjection::Folders => [self::folder($path, $metadata->folderDepth)],
                 SnapshotProjection::Namespaces => $namespaces?->labelsByFile[$path] ?? [],
+                SnapshotProjection::Packages => [$analysis->source->packageForFile($path)->name ?? '<project>'],
             };
             foreach ($labels as $label) {
                 $id = $kind->value . ':' . $label;

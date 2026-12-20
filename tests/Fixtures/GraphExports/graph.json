@@ -49,7 +49,9 @@
                             "sourceType": null,
                             "targetType": null,
                             "sourceNamespace": null,
-                            "targetNamespace": null
+                            "targetNamespace": null,
+                            "sourcePackage": null,
+                            "targetPackage": null
                         }
                     ]
                 }

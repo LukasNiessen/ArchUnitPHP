@@ -39,6 +39,11 @@ final readonly class GraphQuery implements GraphReportSource
         return new self($this->project, new SnapshotMetadata(SnapshotProjection::Namespaces), $this->queries);
     }
 
+    public function collapseToPackages(): self
+    {
+        return new self($this->project, new SnapshotMetadata(SnapshotProjection::Packages), $this->queries);
+    }
+
     public function focus(Pattern|string ...$patterns): self
     {
         return $this->withQuery(static fn (GraphSnapshot $graph): GraphSnapshot => $graph->focus(...$patterns));

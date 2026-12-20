@@ -30,10 +30,16 @@ final class ComposerAutoloadIndex
 
     /** @var array<string, list<string>> */
     private array $foldedPaths = [];
+    private readonly string $rootPrefix;
 
     /** @param array<string, FileFacts> $factsByFile */
-    public function __construct(ComposerManifest $manifest, array $factsByFile, bool $includeDev = true)
-    {
+    public function __construct(
+        ComposerManifest $manifest,
+        array $factsByFile,
+        bool $includeDev = true,
+        string $rootPrefix = '',
+    ) {
+        $this->rootPrefix = ComposerPath::configured($rootPrefix);
         $sections = $includeDev ? [$manifest->autoload, $manifest->autoloadDev] : [$manifest->autoload];
         $this->psr4 = $this->prefixes($sections, true);
         $this->psr0 = $this->prefixes($sections, false);
@@ -43,13 +49,13 @@ final class ComposerAutoloadIndex
         $excluded = [];
         foreach ($sections as $section) {
             foreach ($section->files as $path) {
-                $files[] = ComposerPath::configured($path);
+                $files[] = $this->configured($path);
             }
             foreach ($section->classmap as $path) {
-                $classmap[] = ComposerPath::treeMatcher(ComposerPath::configured($path));
+                $classmap[] = ComposerPath::treeMatcher($this->configured($path));
             }
             foreach ($section->excludeFromClassmap as $path) {
-                $excluded[] = ComposerPath::treeMatcher(ComposerPath::configured(ltrim($path, '/')));
+                $excluded[] = ComposerPath::treeMatcher($this->configured(ltrim($path, '/')));
             }
         }
 
@@ -188,12 +194,20 @@ final class ComposerAutoloadIndex
                 }
 
                 foreach ($roots as $root) {
-                    $prefixes[$prefix][] = ComposerPath::configured($root);
+                    $prefixes[$prefix][] = $this->configured($root);
                 }
             }
         }
 
         return $prefixes;
+    }
+
+    private function configured(string $path): string
+    {
+        $relative = ComposerPath::configured($path);
+
+        return $this->rootPrefix === '' ? $relative
+            : ($relative === '' ? $this->rootPrefix : $this->rootPrefix . '/' . $relative);
     }
 
     private static function psr0Path(string $name): string

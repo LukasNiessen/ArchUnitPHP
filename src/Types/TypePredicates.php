@@ -45,7 +45,7 @@ final readonly class TypePredicates
                 $rule,
                 $mood,
             ): array {
-                $names = array_map(static fn (TypeInfo $type): string => $type->name, $subjects);
+                $names = array_map(static fn (TypeInfo $type): string => $type->label, $subjects);
                 $paths = array_map(static fn (TypeInfo $type): string => $type->file, $subjects);
                 $graph = SymbolProjector::types($analysis, $cycleOptions->includeSelfLoops);
                 $violations = ProjectedPolicies::cycles(

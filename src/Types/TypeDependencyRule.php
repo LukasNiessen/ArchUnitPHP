@@ -56,12 +56,12 @@ final readonly class TypeDependencyRule implements Checkable
                 $rule,
                 $mood,
             ): array {
-                $names = array_map(static fn (TypeInfo $type): string => $type->name, $subjects);
+                $names = array_map(static fn (TypeInfo $type): string => $type->label, $subjects);
                 $paths = array_map(static fn (TypeInfo $type): string => $type->file, $subjects);
                 $targets = [];
                 foreach ($types as $type) {
                     if ($type->matches($objects)) {
-                        $targets[] = $type->name;
+                        $targets[] = $type->label;
                     }
                 }
 

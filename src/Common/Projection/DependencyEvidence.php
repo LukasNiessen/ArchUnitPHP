@@ -16,12 +16,14 @@ final readonly class DependencyEvidence
         public ?string $targetType = null,
         public ?string $sourceNamespace = null,
         public ?string $targetNamespace = null,
+        public ?string $sourcePackage = null,
+        public ?string $targetPackage = null,
     ) {
         if ($line !== null && $line < 1) {
             throw new InvalidArgumentException('A source line must be positive.');
         }
 
-        foreach ([$symbol, $sourceType, $targetType] as $name) {
+        foreach ([$symbol, $sourceType, $targetType, $sourcePackage, $targetPackage] as $name) {
             if ($name !== null && ($name === '' || str_contains($name, "\0") || preg_match('//u', $name) !== 1)) {
                 throw new InvalidArgumentException('Evidence symbols must be non-empty UTF-8 strings.');
             }
@@ -43,6 +45,8 @@ final readonly class DependencyEvidence
             ?: (($this->sourceNamespace === null) <=> ($other->sourceNamespace === null))
             ?: strcmp($this->sourceNamespace ?? '', $other->sourceNamespace ?? '')
             ?: (($this->targetNamespace === null) <=> ($other->targetNamespace === null))
-            ?: strcmp($this->targetNamespace ?? '', $other->targetNamespace ?? '');
+            ?: strcmp($this->targetNamespace ?? '', $other->targetNamespace ?? '')
+            ?: strcmp($this->sourcePackage ?? '', $other->sourcePackage ?? '')
+            ?: strcmp($this->targetPackage ?? '', $other->targetPackage ?? '');
     }
 }

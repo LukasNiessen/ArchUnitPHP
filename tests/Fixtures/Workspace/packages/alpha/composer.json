@@ -1,0 +1,23 @@
+{
+    "name": "workspace/alpha",
+    "version": "1.0.0",
+    "autoload": {
+        "psr-4": {
+            "Alpha\\": "src",
+            "Alpha\\Specific\\": "special",
+            "Shared\\": "src/shared"
+        }
+    },
+    "require": {
+        "workspace/common": "1.0.0",
+        "vendor/toolkit": "1.0.0"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "AlphaDev\\": "tests"
+        }
+    },
+    "require-dev": {
+        "workspace/devtools": "1.0.0"
+    }
+}

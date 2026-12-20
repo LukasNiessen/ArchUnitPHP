@@ -93,8 +93,9 @@ $values = ArchUnit::metrics()->forSlices(SliceMapping::byNamespace('App\\Modules
 the node vocabulary. `AfferentCoupling` (`Ca`) counts distinct other nodes with an incoming
 dependency to the subject. `EfferentCoupling` (`Ce`) counts distinct nodes the subject depends on.
 File, namespace, and slice coupling considers analyzed internal nodes; external modules and
-within-node edges are excluded. Package coupling uses the analyzed Composer package and its
-observed dependencies on other Composer packages. It measures the analyzed project graph, so
+within-node edges are excluded. Package coupling uses each analyzed Composer package and its
+observed dependencies on other local workspace packages and installed Composer packages.
+It measures the analyzed project graph, so
 dependencies from unexamined external consumer projects do not contribute to `Ca`.
 
 `Instability` is `Ce/(Ca+Ce)`, unavailable if both degrees are zero. `Abstractness` is the number

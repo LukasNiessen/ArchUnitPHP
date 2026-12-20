@@ -8,6 +8,7 @@ use ArchUnitPHP\Common\Error\SourceError;
 use ArchUnitPHP\Common\Source\AutoloadPaths;
 use ArchUnitPHP\Common\Source\ComposerPath;
 use ArchUnitPHP\Common\Source\ProjectSource;
+use ArchUnitPHP\Common\Source\SourcePackage;
 use JsonException;
 
 /** @internal */
@@ -15,30 +16,55 @@ final class InstalledPackages
 {
     /** @var list<InstalledPackage> */
     private array $packages = [];
-    private string $metadataHash = '';
+    /** @var array<string, string> */
+    private array $metadataHashes = [];
+    /** @var array<string, list<InstalledPackage>> */
+    private array $byRoot = [];
 
-    public function __construct(ProjectSource $project, private readonly AstExtractor $extractor)
+    public function __construct(private readonly ProjectSource $project, private readonly AstExtractor $extractor)
     {
-        $vendorDirectory = ComposerPath::normalize($project->manifest->vendorDirectory);
+        $localNames = [];
+        if ($project->isWorkspace()) {
+            foreach ($project->packages as $package) {
+                $localNames[strtolower($package->name)] = true;
+            }
+        }
+        foreach ($project->packages as $package) {
+            $this->load($package, $localNames);
+        }
+    }
+
+    /** @param array<string, true> $localNames */
+    private function load(SourcePackage $source, array $localNames): void
+    {
+        $vendorDirectory = ComposerPath::normalize($source->manifest->vendorDirectory);
         if ($vendorDirectory === null || $vendorDirectory === '') {
             return;
         }
 
-        $root = rtrim(str_replace('\\', '/', $project->root), '/');
-        $vendor = $root . '/' . $vendorDirectory;
+        $root = rtrim(str_replace('\\', '/', $this->project->root), '/');
+        $packageRoot = rtrim(str_replace('\\', '/', $source->root), '/');
+        $vendor = $packageRoot . '/' . $vendorDirectory;
         $metadataPath = $vendor . '/composer/installed.json';
         $resolved = realpath($metadataPath);
         if ($resolved === false || !str_starts_with(str_replace('\\', '/', $resolved), $vendor . '/')) {
             return;
         }
 
-        foreach ($this->metadata($resolved, $vendorDirectory . '/composer/installed.json') as $entry) {
+        $label = ($source->relativeRoot === '' ? '' : $source->relativeRoot . '/') . $vendorDirectory
+            . '/composer/installed.json';
+        $scope = $source->relativeRoot;
+        $this->byRoot[$scope] = [];
+        foreach ($this->metadata($resolved, $label, $scope) as $entry) {
             $name = $entry['name'] ?? null;
             $installPath = $entry['install-path'] ?? null;
             if (
                 !is_string($name) || !is_string($installPath)
                 || $installPath === '' || str_contains($installPath, "\0")
             ) {
+                continue;
+            }
+            if (isset($localNames[strtolower($name)])) {
                 continue;
             }
 
@@ -52,20 +78,23 @@ final class InstalledPackages
                 continue;
             }
 
-            $this->packages[] = new InstalledPackage(
+            $package = new InstalledPackage(
                 $name,
                 substr($normalized, strlen($root) + 1),
                 $absolute,
                 AutoloadPaths::fromManifest($entry['autoload'] ?? [], 'installed package autoload'),
             );
+            $this->packages[] = $package;
+            $this->byRoot[$scope][] = $package;
         }
     }
 
     /** @return list<string> */
-    public function owners(SymbolKind $kind, string $name): array
+    public function owners(SymbolKind $kind, string $name, ?string $sourceFile = null): array
     {
         $owners = [];
-        foreach ($this->packages as $package) {
+        $scope = $sourceFile === null ? '' : ($this->project->packageForFile($sourceFile)->relativeRoot ?? '');
+        foreach ($this->byRoot[$scope] ?? $this->byRoot[''] ?? [] as $package) {
             if ($package->declares($kind, $name, $this->extractor)) {
                 $owners[] = $package->name;
             }
@@ -81,7 +110,7 @@ final class InstalledPackages
             $this->packages,
         );
 
-        return hash('sha256', serialize([$this->metadataHash, $directories]));
+        return hash('sha256', serialize([$this->metadataHashes, $directories]));
     }
 
     public function isFresh(): bool
@@ -109,13 +138,13 @@ final class InstalledPackages
     }
 
     /** @return list<array<array-key, mixed>> */
-    private function metadata(string $path, string $label): array
+    private function metadata(string $path, string $label, string $scope): array
     {
         $source = @file_get_contents($path);
         if ($source === false) {
             throw new SourceError('Cannot read installed Composer packages.', $label);
         }
-        $this->metadataHash = hash('sha256', $source);
+        $this->metadataHashes[$scope] = hash('sha256', $source);
 
         try {
             $metadata = json_decode($source, true, flags: JSON_THROW_ON_ERROR);

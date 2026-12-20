@@ -55,7 +55,7 @@ final readonly class MetricSubjects
             MetricScope::File => $this->files(),
             MetricScope::NamespaceNode => $this->namespaces(),
             MetricScope::Type => $this->types(),
-            MetricScope::Package => [$this->package()],
+            MetricScope::Package => $this->packages(),
             MetricScope::Slice => $this->slices($grouping ?? throw new UserError('A slice scope requires a mapping.')),
         };
     }
@@ -125,33 +125,47 @@ final readonly class MetricSubjects
         return $subjects;
     }
 
-    private function package(): MetricSubject
+    /** @return list<MetricSubject> */
+    private function packages(): array
     {
-        $manifestName = $this->analysis->source->manifest->data['name'] ?? null;
-        $name = is_string($manifestName) && $manifestName !== '' ? $manifestName : '<project>';
+        $project = $this->analysis->source;
         $graph = GraphProjector::project(
             $this->analysis->graph,
-            static fn (Edge $edge): ?MappedEdge => match ($edge->targetKind) {
-                TargetKind::ComposerPackage => new MappedEdge($name, 'composer-package:' . $edge->target),
-                TargetKind::InternalFile => new MappedEdge($name, $name),
-                default => null,
+            static function (Edge $edge) use ($project): ?MappedEdge {
+                $name = $project->packageForFile($edge->source)->name ?? '<project>';
+                $target = match ($edge->targetKind) {
+                    TargetKind::ComposerPackage => 'composer-package:' . $edge->target,
+                    TargetKind::InternalFile => $project->packageForFile($edge->target)->name ?? null,
+                    default => null,
+                };
+
+                return $target === null ? null : new MappedEdge($name, $target);
             },
         );
-        $files = array_keys($this->analysis->factsByFile);
-        $coupling = $this->coupling($graph, $files);
-        $elements = [];
-        foreach ($this->analysis->factsByFile as $facts) {
-            array_push($elements, ...$facts->structure);
+        $coupling = $this->coupling($graph, array_keys($this->analysis->factsByFile));
+        $subjects = [];
+        foreach ($project->packages as $package) {
+            $files = array_keys($package->files);
+            $elements = [];
+            $namespaces = [];
+            foreach ($files as $file) {
+                array_push($elements, ...$this->analysis->factsByFile[$file]->structure);
+                foreach ($this->namespaces->labelsByFile[$file] as $namespace) {
+                    $namespaces[$namespace] = true;
+                }
+            }
+            $subjects[] = $this->subject(
+                MetricScope::Package,
+                $package->name,
+                $files,
+                array_keys($namespaces),
+                $elements,
+                coupling: $coupling->input($package->name, $files),
+            );
         }
+        usort($subjects, static fn (MetricSubject $a, MetricSubject $b): int => strcmp($a->name, $b->name));
 
-        return $this->subject(
-            MetricScope::Package,
-            $name,
-            $files,
-            array_keys($this->namespaces->filesByLabel),
-            $elements,
-            coupling: $coupling->input($name, $files),
-        );
+        return $subjects;
     }
 
     /** @return list<MetricSubject> */
@@ -213,7 +227,7 @@ final readonly class MetricSubjects
         $cohesion = [];
         foreach ($this->analysis->factsByFile as $path => $facts) {
             foreach ($facts->cohesion as $input) {
-                $cohesion[strtolower($input->type)] = new CohesionInput(
+                $cohesion[$this->typeKey($path, $input->type)] = new CohesionInput(
                     $input->properties,
                     $input->methodProperties,
                     $input->issues,
@@ -223,7 +237,7 @@ final readonly class MetricSubjects
                 if ($element->ownerType === null) {
                     continue;
                 }
-                $key = strtolower($element->ownerType);
+                $key = $this->typeKey($path, $element->ownerType);
                 $names[$key] ??= $element->ownerType;
                 $elementsByType[$key][] = $element;
                 $filesByType[$key][$path] = true;
@@ -241,9 +255,15 @@ final readonly class MetricSubjects
                 $cohesion[$key] ?? null,
             );
         }
-        usort($subjects, static fn (MetricSubject $a, MetricSubject $b): int => strcmp($a->name, $b->name));
+        usort($subjects, static fn (MetricSubject $a, MetricSubject $b): int => strcmp($a->name, $b->name)
+            ?: strcmp($a->files[0] ?? '', $b->files[0] ?? ''));
 
         return $subjects;
+    }
+
+    private function typeKey(string $file, string $name): string
+    {
+        return strtolower($this->analysis->source->typeLabel($file, $name));
     }
 
     /**
@@ -269,8 +289,16 @@ final readonly class MetricSubjects
         $diagnostics = [];
         $sources = [];
         $dependencies = [];
+        $packages = [];
+        if ($scope === MetricScope::Package) {
+            $packages[$name] = true;
+        }
         $namespaceSet = array_fill_keys($namespaces, true);
         foreach ($files as $file) {
+            $package = $this->analysis->source->packageForFile($file);
+            if ($package !== null) {
+                $packages[$package->name] = true;
+            }
             array_push($diagnostics, ...($this->diagnostics[$file] ?? []));
             $sources[$file] = $this->analysis->sourceContents[$file];
             foreach ($this->dependencies[$file] ?? [] as $edge) {
@@ -291,6 +319,8 @@ final readonly class MetricSubjects
                 }
             }
         }
+        $packageNames = array_keys($packages);
+        sort($packageNames, SORT_STRING);
 
         return new MetricSubject(
             $scope,
@@ -304,6 +334,7 @@ final readonly class MetricSubjects
             $coupling,
             $sources,
             $dependencies,
+            $packageNames,
         );
     }
 

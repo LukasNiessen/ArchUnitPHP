@@ -24,6 +24,9 @@ final readonly class SourceSnapshot
         return new self($contents, hash('sha256', serialize([
             $source->root,
             $source->manifest->data,
+            array_map(static fn (SourcePackage $package): array => [
+                $package->name, $package->relativeRoot, $package->manifest->data, array_keys($package->files),
+            ], $source->packages),
             $source->files,
             $hashes,
         ])));

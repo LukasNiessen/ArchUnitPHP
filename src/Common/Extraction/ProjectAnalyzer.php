@@ -16,6 +16,7 @@ use ArchUnitPHP\Common\Projection\Graph;
 use ArchUnitPHP\Common\Projection\ImportKind;
 use ArchUnitPHP\Common\Projection\TargetKind;
 use ArchUnitPHP\Common\Source\ProjectLocator;
+use ArchUnitPHP\Common\Source\ProjectSource;
 use ArchUnitPHP\Common\Source\SourceSnapshot;
 use Generator;
 use InvalidArgumentException;
@@ -39,7 +40,12 @@ final readonly class ProjectAnalyzer
         clearstatcache(true);
         $options ??= new AnalysisOptions();
         CheckLog::write($checkOptions, LogEvent::DiscoveryStarted);
-        $source = (new ProjectLocator())->locate($location, $options->sourceRoots, $options->includeDev);
+        $source = (new ProjectLocator())->locate(
+            $location,
+            $options->sourceRoots,
+            $options->includeDev,
+            $options->workspaceRoots,
+        );
         $snapshot = SourceSnapshot::capture($source);
         CheckLog::write($checkOptions, LogEvent::DiscoveryCompleted, ['files' => count($snapshot->contents)]);
         $includes = new IncludeResolver($source, $options->workingDirectory, $options->includePath);
@@ -63,8 +69,9 @@ final readonly class ProjectAnalyzer
         CheckLog::write($checkOptions, LogEvent::ParseCompleted, ['files' => count($facts)]);
         CheckLog::write($checkOptions, LogEvent::ResolutionStarted);
 
-        $autoload = new ComposerAutoloadIndex($source->manifest, $facts, $options->includeDev);
-        $symbols = new SymbolResolver($facts, $autoload);
+        $symbols = $source->isWorkspace()
+            ? new WorkspaceSymbolResolver($source, $facts, $options->includeDev)
+            : new SymbolResolver($facts, new ComposerAutoloadIndex($source->manifest, $facts, $options->includeDev));
         $targets = new TargetClassifier(PlatformSymbols::fromRuntime(), $packages);
 
         $diagnostics = [];
@@ -89,7 +96,7 @@ final readonly class ProjectAnalyzer
             );
         }
         $includeResults = [];
-        $graph = new Graph($this->edges($facts, $symbols, $includes, $targets, $diagnostics, $includeResults));
+        $graph = new Graph($this->edges($source, $facts, $symbols, $includes, $targets, $diagnostics, $includeResults));
         usort($diagnostics, static fn (AnalysisDiagnostic $a, AnalysisDiagnostic $b): int => $a->compare($b));
         CheckLog::write($checkOptions, LogEvent::ResolutionCompleted, [
             'edges' => count($graph),
@@ -112,8 +119,9 @@ final readonly class ProjectAnalyzer
      * @return Generator<int, Edge>
      */
     private function edges(
+        ProjectSource $project,
         array $facts,
-        SymbolResolver $symbols,
+        SymbolLookup $symbols,
         IncludeResolver $includes,
         TargetClassifier $targets,
         array &$diagnostics,
@@ -123,18 +131,22 @@ final readonly class ProjectAnalyzer
             yield new Edge($path, $path, TargetKind::InternalFile, [new DependencyEvidence(ImportKind::Self)]);
             foreach ($file->references as $reference) {
                 $target = $targets->symbol($symbols->resolve($reference));
-                yield $this->edge($reference, $target, $diagnostics);
+                yield $this->edge($project, $reference, $target, $diagnostics);
             }
             foreach ($file->includes as $reference) {
                 $resolution = $includes->resolve($reference);
                 $includeResults[] = $resolution;
                 $target = $targets->include($resolution);
-                yield $this->edge($reference, $target, $diagnostics);
+                yield $this->edge($project, $reference, $target, $diagnostics);
             }
             foreach ($file->diagnostics as $diagnostic) {
                 $diagnostics[] = $diagnostic;
                 yield new Edge($path, $diagnostic->code->value, TargetKind::Unresolved, [
-                    new DependencyEvidence($diagnostic->kind, $diagnostic->location->line),
+                    new DependencyEvidence(
+                        $diagnostic->kind,
+                        $diagnostic->location->line,
+                        sourcePackage: $project->packageForFile($path)?->name,
+                    ),
                 ]);
             }
         }
@@ -142,6 +154,7 @@ final readonly class ProjectAnalyzer
 
     /** @param list<AnalysisDiagnostic> $diagnostics */
     private function edge(
+        ProjectSource $project,
         SymbolReference|IncludeReference $reference,
         DependencyTarget $target,
         array &$diagnostics,
@@ -165,6 +178,8 @@ final readonly class ProjectAnalyzer
                 $separator = strrpos($target->symbol, '\\');
                 $targetNamespace = $separator === false ? '' : substr($target->symbol, 0, $separator);
             }
+            $targetPackage = $target->kind === TargetKind::InternalFile
+                ? $project->packageForFile($target->identity)?->name : null;
 
             return new Edge($source->path, $target->identity, $target->kind, [
                 new DependencyEvidence(
@@ -175,6 +190,8 @@ final readonly class ProjectAnalyzer
                     $targetType,
                     $reference->sourceNamespace,
                     $targetNamespace,
+                    $project->packageForFile($source->path)?->name,
+                    $targetPackage,
                 ),
             ]);
         } catch (InvalidArgumentException $error) {

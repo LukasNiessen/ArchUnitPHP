@@ -20,6 +20,7 @@ final readonly class MetricSubject
      * @param list<AnalysisDiagnostic> $diagnostics
      * @param array<string, string> $sourceContents
      * @param list<Edge> $dependencies
+     * @param list<string> $packages
      * @internal
      */
     public function __construct(
@@ -34,6 +35,7 @@ final readonly class MetricSubject
         public ?CouplingInput $coupling = null,
         public array $sourceContents = [],
         public array $dependencies = [],
+        public array $packages = [],
     ) {
         foreach (StructuralMetric::cases() as $metric) {
             if (!isset($counts[$metric->value]) || $counts[$metric->value] < 0) {

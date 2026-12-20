@@ -1,0 +1,14 @@
+{
+    "packages": [
+        {
+            "name": "vendor/toolkit",
+            "version": "1.0.0",
+            "install-path": "../vendor/toolkit",
+            "autoload": {
+                "psr-4": {
+                    "Toolkit\\": "src"
+                }
+            }
+        }
+    ]
+}
