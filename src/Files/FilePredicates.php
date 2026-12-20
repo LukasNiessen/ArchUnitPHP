@@ -60,12 +60,12 @@ final readonly class FilePredicates
             $this->subjects,
             $rule,
             static function (
+                RuleMetadata $rule,
                 array $files,
                 ProjectedGraph $graph,
                 ProjectAnalysis $analysis,
                 CheckOptions $options,
             ) use (
-                $rule,
                 $mood,
                 $cycleOptions,
             ): array {
@@ -96,13 +96,13 @@ final readonly class FilePredicates
             $this->subjects,
             $rule,
             static function (
+                RuleMetadata $rule,
                 array $files,
                 ProjectedGraph $graph,
                 ProjectAnalysis $analysis,
             ) use (
                 $condition,
                 $message,
-                $rule,
                 $mood,
             ): array {
                 $infos = array_map(
@@ -123,7 +123,8 @@ final readonly class FilePredicates
         return new FileRule(
             $this->subjects,
             $rule,
-            static fn (array $files): array => FileAssertions::gatherPropertyViolations($files, $rule, $matcher, $mood),
+            static fn (RuleMetadata $rule, array $files): array =>
+                FileAssertions::gatherPropertyViolations($files, $rule, $matcher, $mood),
         );
     }
 }

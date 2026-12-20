@@ -26,6 +26,7 @@ final readonly class LayerArchitecture implements Checkable
         private ProjectContext $project,
         private array $definitions,
         private array $policies,
+        private ?string $rationale = null,
     ) {
     }
 
@@ -42,7 +43,7 @@ final readonly class LayerArchitecture implements Checkable
             throw new UserError('Duplicate layer "' . $name . '".');
         }
 
-        return new self($this->project, [...$this->definitions, $definition], $this->policies);
+        return new self($this->project, [...$this->definitions, $definition], $this->policies, $this->rationale);
     }
 
     public function whereLayer(string $name): LayerPolicyStage
@@ -60,7 +61,14 @@ final readonly class LayerArchitecture implements Checkable
             $this->requireDefined($target);
         }
 
-        return new self($this->project, $this->definitions, [...$this->policies, $policy]);
+        return new self($this->project, $this->definitions, [...$this->policies, $policy], $this->rationale);
+    }
+
+    public function because(string $rationale): self
+    {
+        RuleMetadata::validateRationale($rationale);
+
+        return new self($this->project, $this->definitions, $this->policies, $rationale);
     }
 
     public function check(?CheckOptions $options = null): array
@@ -86,13 +94,16 @@ final readonly class LayerArchitecture implements Checkable
         $violations = [];
         foreach ($this->definitions as $definition) {
             if ($membership->files($definition->name) === [] && !$options->allowEmptyTests) {
-                $violations[] = new EmptyLayerViolation($definition->name);
+                $violations[] = new EmptyLayerViolation($definition->name, $this->rationale);
             }
         }
 
         foreach ($this->policies as $policy) {
-            $rule = new RuleMetadata($policy->mood === RuleMood::Should
-                ? 'layers.may-only-depend-on-layers' : 'layers.may-not-depend-on-layers');
+            $rule = new RuleMetadata(
+                $policy->mood === RuleMood::Should
+                    ? 'layers.may-only-depend-on-layers' : 'layers.may-not-depend-on-layers',
+                $this->rationale,
+            );
             $found = ProjectedPolicies::dependencies(
                 $graph,
                 [$policy->subject],

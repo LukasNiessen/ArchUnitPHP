@@ -24,6 +24,7 @@ final readonly class ExternalDependencyRule implements Checkable
         private FileSelection $subjects,
         private RuleMood $mood,
         private ?PatternSet $objects = null,
+        private ?string $rationale = null,
     ) {
     }
 
@@ -33,6 +34,7 @@ final readonly class ExternalDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->with(MatchTarget::Path, ...$patterns),
+            $this->rationale,
         );
     }
 
@@ -42,25 +44,33 @@ final readonly class ExternalDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->except(MatchTarget::Path, ...$patterns),
+            $this->rationale,
         );
+    }
+
+    public function because(string $rationale): self
+    {
+        RuleMetadata::validateRationale($rationale);
+
+        return new self($this->subjects, $this->mood, $this->objects, $rationale);
     }
 
     public function check(?CheckOptions $options = null): array
     {
         $objects = $this->objects ?? throw new UserError('An external dependency rule requires a module selector.');
-        $rule = new RuleMetadata('files.depend-on-external-modules');
+        $rule = new RuleMetadata('files.depend-on-external-modules', $this->rationale);
         $mood = $this->mood;
         $terminal = new FileRule(
             $this->subjects,
             $rule,
             static function (
+                RuleMetadata $rule,
                 array $files,
                 ProjectedGraph $graph,
                 ProjectAnalysis $analysis,
                 CheckOptions $options,
             ) use (
                 $objects,
-                $rule,
                 $mood,
             ): array {
                 $violations = FileAssertions::gatherExternalDependencyViolations(

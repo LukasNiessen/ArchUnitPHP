@@ -25,12 +25,23 @@ final readonly class MetricThresholdRule implements Checkable
         private MetricComparison $comparison,
         private int|float|string $expected,
         private Closure $condition,
+        private ?string $rationale = null,
     ) {
+    }
+
+    public function because(string $rationale): self
+    {
+        RuleMetadata::validateRationale($rationale);
+
+        return new self($this->query, $this->mood, $this->comparison, $this->expected, $this->condition, $rationale);
     }
 
     public function check(?CheckOptions $options = null): array
     {
-        $rule = new RuleMetadata('metrics.' . $this->query->definition->id . '.' . $this->comparison->value);
+        $rule = new RuleMetadata(
+            'metrics.' . $this->query->definition->id . '.' . $this->comparison->value,
+            $this->rationale,
+        );
 
         return CheckLog::run(
             $options,

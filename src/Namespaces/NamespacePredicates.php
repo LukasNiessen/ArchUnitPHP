@@ -7,7 +7,6 @@ namespace ArchUnitPHP\Namespaces;
 use ArchUnitPHP\Common\Assertion\ProjectedPolicies;
 use ArchUnitPHP\Common\Assertion\RuleMetadata;
 use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
-use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\Projection\CycleOptions;
 use ArchUnitPHP\Common\Projection\GraphProjector;
@@ -34,7 +33,7 @@ final readonly class NamespacePredicates
         return new NamespaceRule(
             $this->subjects,
             $rule,
-            static fn (array $names, array $all, ProjectAnalysis $analysis, CheckOptions $options): array =>
+            static fn (RuleMetadata $rule, array $names, array $all, ProjectAnalysis $analysis): array =>
                 ProjectedPolicies::cycles(
                     GraphProjector::induced(
                         SymbolProjector::namespaces($analysis, $cycleOptions->includeSelfLoops),

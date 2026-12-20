@@ -18,13 +18,18 @@ final readonly class TypeRule implements Checkable
 {
     /**
      * @internal
-     * @param Closure(list<TypeInfo>, list<TypeInfo>, ProjectAnalysis, CheckOptions): list<Violation> $gather
+     * @param Closure(RuleMetadata,list<TypeInfo>,list<TypeInfo>,ProjectAnalysis,CheckOptions): list<Violation> $gather
      */
     public function __construct(
         private TypeSelection $subjects,
         private RuleMetadata $rule,
         private Closure $gather,
     ) {
+    }
+
+    public function because(string $rationale): self
+    {
+        return new self($this->subjects, $this->rule->because($rationale), $this->gather);
     }
 
     public function check(?CheckOptions $options = null): array
@@ -45,7 +50,7 @@ final readonly class TypeRule implements Checkable
             $subjects,
             $this->rule,
             $options,
-            fn (array $selected): array => ($this->gather)($selected, $types, $analysis, $options),
+            fn (array $selected): array => ($this->gather)($this->rule, $selected, $types, $analysis, $options),
         );
     }
 }

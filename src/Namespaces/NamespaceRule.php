@@ -19,7 +19,7 @@ final readonly class NamespaceRule implements Checkable
 {
     /**
      * @internal
-     * @param Closure(list<string>, list<NamespaceInfo>, ProjectAnalysis, CheckOptions): list<Violation> $gather
+     * @param Closure(RuleMetadata, list<string>, list<NamespaceInfo>, ProjectAnalysis): list<Violation> $gather
      */
     public function __construct(
         private NamespaceSelection $subjects,
@@ -27,6 +27,11 @@ final readonly class NamespaceRule implements Checkable
         private Closure $gather,
         private bool $violationIsConclusive = true,
     ) {
+    }
+
+    public function because(string $rationale): self
+    {
+        return new self($this->subjects, $this->rule->because($rationale), $this->gather, $this->violationIsConclusive);
     }
 
     public function check(?CheckOptions $options = null): array
@@ -50,7 +55,7 @@ final readonly class NamespaceRule implements Checkable
             function (array $selected) use ($all, $analysis, $options): array {
                 $names = array_map(static fn (NamespaceInfo $info): string => $info->name, $selected);
                 $files = array_merge(...array_map(static fn (NamespaceInfo $info): array => $info->files, $selected));
-                $violations = ($this->gather)($names, $all, $analysis, $options);
+                $violations = ($this->gather)($this->rule, $names, $all, $analysis);
                 DependencyCompleteness::requireKnown(
                     $analysis,
                     $files,

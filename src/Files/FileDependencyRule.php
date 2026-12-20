@@ -26,6 +26,7 @@ final readonly class FileDependencyRule implements Checkable
         private FileSelection $subjects,
         private RuleMood $mood,
         private ?PatternSet $objects = null,
+        private ?string $rationale = null,
     ) {
     }
 
@@ -35,25 +36,33 @@ final readonly class FileDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->except(MatchTarget::Path, ...$patterns),
+            $this->rationale,
         );
+    }
+
+    public function because(string $rationale): self
+    {
+        RuleMetadata::validateRationale($rationale);
+
+        return new self($this->subjects, $this->mood, $this->objects, $rationale);
     }
 
     public function check(?CheckOptions $options = null): array
     {
         $objects = $this->objects ?? throw new UserError('A file dependency rule requires an object selector.');
-        $rule = new RuleMetadata('files.depend-on-files');
+        $rule = new RuleMetadata('files.depend-on-files', $this->rationale);
         $mood = $this->mood;
         $terminal = new FileRule(
             $this->subjects,
             $rule,
             static function (
+                RuleMetadata $rule,
                 array $files,
                 ProjectedGraph $graph,
                 ProjectAnalysis $analysis,
                 CheckOptions $options,
             ) use (
                 $objects,
-                $rule,
                 $mood,
             ): array {
                 $violations = FileAssertions::gatherDependencyViolations($files, $graph, $objects, $rule, $mood);
@@ -72,6 +81,7 @@ final readonly class FileDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->with($target, ...$patterns),
+            $this->rationale,
         );
     }
 }

@@ -6,7 +6,6 @@ namespace ArchUnitPHP\Slices;
 
 use ArchUnitPHP\Common\Assertion\ProjectedPolicies;
 use ArchUnitPHP\Common\Assertion\RuleMetadata;
-use ArchUnitPHP\Common\FluentApi\CheckOptions;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\Projection\GraphProjector;
 
@@ -30,7 +29,7 @@ final readonly class SlicePredicates
         return new SliceRule(
             $this->subjects,
             $rule,
-            static fn (array $names, SliceSnapshot $graph, CheckOptions $options): array =>
+            static fn (RuleMetadata $rule, array $names, SliceSnapshot $graph): array =>
                 ProjectedPolicies::dependencies($graph->graph, $names, $names, $rule, $mood),
         );
     }
@@ -43,7 +42,7 @@ final readonly class SlicePredicates
         return new SliceRule(
             $this->subjects,
             $rule,
-            static fn (array $names, SliceSnapshot $snapshot, CheckOptions $options): array =>
+            static fn (RuleMetadata $rule, array $names, SliceSnapshot $snapshot): array =>
                 DiagramAssertions::differences(
                     GraphProjector::induced($snapshot->graph, $names),
                     $names,

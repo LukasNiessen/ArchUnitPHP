@@ -6,6 +6,7 @@ namespace ArchUnitPHP\Tests\Unit\Testing;
 
 use ArchUnitPHP\Common\Assertion\EmptyTestViolation;
 use ArchUnitPHP\Common\Assertion\RuleMetadata;
+use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\FluentApi\RuleMood;
 use ArchUnitPHP\Common\Matching\Matcher;
 use ArchUnitPHP\Common\Projection\DependencyEvidence;
@@ -20,6 +21,36 @@ use PHPUnit\Framework\TestCase;
 
 final class ViolationFormatterTest extends TestCase
 {
+    public function testRationaleMetadataIsImmutableAndGroupsDistinctReasons(): void
+    {
+        $original = new RuleMetadata('files.have-name');
+        $first = $original->because('Keep module names stable.');
+        $second = $original->because("Document another reason.\n\033");
+        self::assertSame(['id' => 'files.have-name'], $original->jsonSerialize());
+        self::assertSame([
+            'id' => 'files.have-name', 'rationale' => 'Keep module names stable.',
+        ], $first->jsonSerialize());
+        $empty = new EmptyTestViolation($first);
+        self::assertSame($first->jsonSerialize(), $empty->jsonSerialize()['rule']);
+        $formatted = ViolationFormatter::format([$empty, new EmptyTestViolation($second), $empty]);
+        self::assertSame(2, substr_count($formatted, 'files.have-name'));
+        self::assertSame(1, substr_count($formatted, 'Because Keep module names stable.'));
+        self::assertStringContainsString('Because Document another reason.\n\u001b', $formatted);
+        self::assertStringNotContainsString("\033", $formatted);
+    }
+
+    public function testInvalidRationalesAreUserErrors(): void
+    {
+        foreach (['', " \t\n", "\u{00a0}", "Invalid\0text", "\xFF"] as $invalid) {
+            try {
+                (new RuleMetadata('files.have-name'))->because($invalid);
+                self::fail('An invalid rationale must be rejected.');
+            } catch (UserError $error) {
+                self::assertStringContainsString('rationale', $error->getMessage());
+            }
+        }
+    }
+
     public function testGroupsSortsAndNumbersViolations(): void
     {
         $edge = new Edge('src/Api.php', 'src/DB.php', TargetKind::InternalFile, [

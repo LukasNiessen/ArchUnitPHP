@@ -41,10 +41,15 @@ final class ViolationFormatter
         $lines = [$count . ' architecture ' . ($count === 1 ? 'violation.' : 'violations.')];
         $previousRule = null;
         foreach ($violations as $index => $violation) {
-            if ($violation->rule->id !== $previousRule) {
+            $metadata = $violation->rule->jsonSerialize();
+            if ($metadata !== $previousRule) {
                 $heading = $violation->rule->id;
                 $lines[] = $color ? "\033[1m$heading\033[0m" : $heading;
-                $previousRule = $heading;
+                if ($violation->rule->rationale !== null) {
+                    $reason = self::safe($violation->rule->rationale);
+                    $lines[] = $width === null ? '  Because ' . $reason : self::wrap($reason, '  Because ', $width);
+                }
+                $previousRule = $metadata;
             }
 
             $prefix = '  ' . ($index + 1) . '. ';

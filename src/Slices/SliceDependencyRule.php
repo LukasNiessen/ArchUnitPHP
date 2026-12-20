@@ -23,6 +23,7 @@ final readonly class SliceDependencyRule implements Checkable
         private SliceSelection $subjects,
         private RuleMood $mood,
         private ?PatternSet $objects = null,
+        private ?string $rationale = null,
     ) {
     }
 
@@ -32,24 +33,32 @@ final readonly class SliceDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->except(MatchTarget::SliceName, ...$patterns),
+            $this->rationale,
         );
+    }
+
+    public function because(string $rationale): self
+    {
+        RuleMetadata::validateRationale($rationale);
+
+        return new self($this->subjects, $this->mood, $this->objects, $rationale);
     }
 
     public function check(?CheckOptions $options = null): array
     {
         $objects = $this->objects ?? throw new UserError('A slice dependency rule requires an object selector.');
-        $rule = new RuleMetadata('slices.depend-on-slices');
+        $rule = new RuleMetadata('slices.depend-on-slices', $this->rationale);
         $mood = $this->mood;
         $terminal = new SliceRule(
             $this->subjects,
             $rule,
             static function (
+                RuleMetadata $rule,
                 array $subjects,
                 SliceSnapshot $snapshot,
                 CheckOptions $options,
             ) use (
                 $objects,
-                $rule,
                 $mood,
             ): array {
                 $targets = [];
@@ -72,6 +81,7 @@ final readonly class SliceDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->with($target, ...$patterns),
+            $this->rationale,
         );
     }
 }

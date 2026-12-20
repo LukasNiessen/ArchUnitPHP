@@ -26,6 +26,7 @@ final readonly class TypeDependencyRule implements Checkable
         private TypeSelection $subjects,
         private RuleMood $mood,
         private ?PatternSet $objects = null,
+        private ?string $rationale = null,
     ) {
     }
 
@@ -35,25 +36,33 @@ final readonly class TypeDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->except(MatchTarget::TypeName, ...$patterns),
+            $this->rationale,
         );
+    }
+
+    public function because(string $rationale): self
+    {
+        RuleMetadata::validateRationale($rationale);
+
+        return new self($this->subjects, $this->mood, $this->objects, $rationale);
     }
 
     public function check(?CheckOptions $options = null): array
     {
         $objects = $this->objects ?? throw new UserError('A type dependency rule requires an object selector.');
-        $rule = new RuleMetadata('types.depend-on-types');
+        $rule = new RuleMetadata('types.depend-on-types', $this->rationale);
         $mood = $this->mood;
         $terminal = new TypeRule(
             $this->subjects,
             $rule,
             static function (
+                RuleMetadata $rule,
                 array $subjects,
                 array $types,
                 ProjectAnalysis $analysis,
                 CheckOptions $options,
             ) use (
                 $objects,
-                $rule,
                 $mood,
             ): array {
                 $names = array_map(static fn (TypeInfo $type): string => $type->label, $subjects);
@@ -87,6 +96,7 @@ final readonly class TypeDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->with($target, ...$patterns),
+            $this->rationale,
         );
     }
 }

@@ -9,9 +9,9 @@ use ArchUnitPHP\Common\Assertion\Violation;
 
 final readonly class EmptyLayerViolation extends Violation
 {
-    public function __construct(public string $layer)
+    public function __construct(public string $layer, ?string $rationale = null)
     {
-        parent::__construct(new RuleMetadata('layers.empty-layer'));
+        parent::__construct(new RuleMetadata('layers.empty-layer', $rationale));
     }
 
     public function kind(): string

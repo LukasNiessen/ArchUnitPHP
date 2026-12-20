@@ -25,6 +25,7 @@ final readonly class NamespaceDependencyRule implements Checkable
         private NamespaceSelection $subjects,
         private RuleMood $mood,
         private ?PatternSet $objects = null,
+        private ?string $rationale = null,
     ) {
     }
 
@@ -34,25 +35,32 @@ final readonly class NamespaceDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->except(MatchTarget::Namespace, ...$patterns),
+            $this->rationale,
         );
+    }
+
+    public function because(string $rationale): self
+    {
+        RuleMetadata::validateRationale($rationale);
+
+        return new self($this->subjects, $this->mood, $this->objects, $rationale);
     }
 
     public function check(?CheckOptions $options = null): array
     {
         $objects = $this->objects ?? throw new UserError('A namespace dependency rule requires an object selector.');
-        $rule = new RuleMetadata('namespaces.depend-on-namespaces');
+        $rule = new RuleMetadata('namespaces.depend-on-namespaces', $this->rationale);
         $mood = $this->mood;
         $terminal = new NamespaceRule(
             $this->subjects,
             $rule,
             static function (
+                RuleMetadata $rule,
                 array $subjects,
                 array $namespaces,
                 ProjectAnalysis $analysis,
-                CheckOptions $options,
             ) use (
                 $objects,
-                $rule,
                 $mood,
             ): array {
                 $targets = [];
@@ -81,6 +89,7 @@ final readonly class NamespaceDependencyRule implements Checkable
             $this->subjects,
             $this->mood,
             ($this->objects ?? PatternSet::all())->with($target, ...$patterns),
+            $this->rationale,
         );
     }
 }

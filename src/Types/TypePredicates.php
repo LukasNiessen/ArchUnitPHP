@@ -36,13 +36,13 @@ final readonly class TypePredicates
             $this->subjects,
             $rule,
             static function (
+                RuleMetadata $rule,
                 array $subjects,
                 array $all,
                 ProjectAnalysis $analysis,
                 CheckOptions $options,
             ) use (
                 $cycleOptions,
-                $rule,
                 $mood,
             ): array {
                 $names = array_map(static fn (TypeInfo $type): string => $type->label, $subjects);

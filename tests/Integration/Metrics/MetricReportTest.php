@@ -77,7 +77,7 @@ final class MetricReportTest extends TestCase
             static fn (): MetricValue => MetricValue::unavailable($hostile),
         );
         $html = MetricReport::create()->withMetrics($query)->withGraph($graph)
-            ->withChecks($query->should()->beBelow(1))->render();
+            ->withChecks($query->should()->beBelow(1)->because($hostile))->render();
         self::assertStringNotContainsString($hostile, $html);
         self::assertStringContainsString('&lt;/script&gt;', $html);
         $document = self::html($html);
@@ -95,6 +95,11 @@ final class MetricReportTest extends TestCase
         self::assertIsArray($payload['definitions']);
         self::assertIsArray($payload['definitions'][0]);
         self::assertSame($hostile, $payload['definitions'][0]['label']);
+        self::assertIsArray($payload['violations']);
+        self::assertIsArray($payload['violations'][0]);
+        self::assertIsArray($payload['violations'][0]['rule']);
+        self::assertSame($hostile, $payload['violations'][0]['rule']['rationale']);
+        self::assertSame('Because ' . $hostile, $xpath->evaluate('string(//*[@id="checks"]/details/p)'));
 
         $policies = $xpath->query('//meta[@http-equiv="Content-Security-Policy"]');
         self::assertNotFalse($policies);

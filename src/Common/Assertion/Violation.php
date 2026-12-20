@@ -22,7 +22,7 @@ abstract readonly class Violation implements JsonSerializable
     /**
      * @return array{
      *     kind: string,
-     *     rule: array{id: string},
+     *     rule: array{id: string, rationale?: string},
      *     location: array{path: string, line: ?int, column: ?int}|null,
      *     facts: array<string, mixed>,
      * }
@@ -45,6 +45,7 @@ abstract readonly class Violation implements JsonSerializable
     final public function compare(self $other): int
     {
         return strcmp($this->rule->id, $other->rule->id)
+            ?: strcmp($this->rule->rationale ?? '', $other->rule->rationale ?? '')
             ?: strcmp($this->location->path ?? '', $other->location->path ?? '')
             ?: (($this->location->line ?? 0) <=> ($other->location->line ?? 0))
             ?: (($this->location->column ?? 0) <=> ($other->location->column ?? 0))

@@ -17,7 +17,7 @@ use Closure;
 final readonly class SliceRule implements Checkable
 {
     /**
-     * @param Closure(list<string>, SliceSnapshot, CheckOptions): list<Violation> $gather
+     * @param Closure(RuleMetadata, list<string>, SliceSnapshot, CheckOptions): list<Violation> $gather
      * @internal
      */
     public function __construct(
@@ -26,6 +26,11 @@ final readonly class SliceRule implements Checkable
         private Closure $gather,
         private bool $violationIsConclusive = true,
     ) {
+    }
+
+    public function because(string $rationale): self
+    {
+        return new self($this->subjects, $this->rule->because($rationale), $this->gather, $this->violationIsConclusive);
     }
 
     public function check(?CheckOptions $options = null): array
@@ -51,7 +56,7 @@ final readonly class SliceRule implements Checkable
             function (array $selected) use ($snapshot, $analysis, $options): array {
                 $names = array_map(static fn (SliceInfo $slice): string => $slice->name, $selected);
                 $paths = array_merge(...array_map(static fn (SliceInfo $slice): array => $slice->files, $selected));
-                $violations = ($this->gather)($names, $snapshot, $options);
+                $violations = ($this->gather)($this->rule, $names, $snapshot, $options);
                 DependencyCompleteness::requireKnown(
                     $analysis,
                     $paths,

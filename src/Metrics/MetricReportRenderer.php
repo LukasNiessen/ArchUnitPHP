@@ -256,8 +256,11 @@ final class MetricReportRenderer
             . (count($violations) === 1 ? ' violation from ' : ' violations from ')
             . $checksRun . ($checksRun === 1 ? ' check.</p>' : ' checks.</p>')];
         foreach ($violations as $violation) {
+            $reason = $violation->rule->rationale === null ? ''
+                : '<p>Because ' . self::text($violation->rule->rationale) . '</p>';
             $lines[] = '<details><summary>' . self::text($violation->rule->id) . ' · ' . self::text($violation->kind())
-                . '</summary><pre>' . TextEscaper::html(self::json($violation, true)) . '</pre></details>';
+                . '</summary>' . $reason . '<pre>' . TextEscaper::html(self::json($violation, true))
+                . '</pre></details>';
         }
         $lines[] = '</section>';
 
