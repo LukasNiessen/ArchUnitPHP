@@ -21,6 +21,7 @@ enum DiagnosticCode: string
     case IncludeNotAnalyzed = 'include-not-analyzed';
     case InvalidIncludePath = 'invalid-include-path';
     case InvalidIgnoreDirective = 'invalid-ignore-directive';
+    case InvalidArchignorePattern = 'invalid-archignore-pattern';
     case OrphanIgnoreDirective = 'orphan-ignore-directive';
     case AmbiguousIgnoreDirective = 'ambiguous-ignore-directive';
 }

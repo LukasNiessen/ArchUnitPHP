@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ArchUnitPHP\Metrics;
 
 use ArchUnitPHP\Common\Error\AnalysisDiagnostic;
+use ArchUnitPHP\Common\Error\DiagnosticCode;
 use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
 use ArchUnitPHP\Common\Extraction\StructureElement;
@@ -37,7 +38,9 @@ final readonly class MetricSubjects
         $this->namespaces = new NamespaceIndex($analysis);
         $diagnostics = [];
         foreach ($analysis->diagnostics as $diagnostic) {
-            $diagnostics[$diagnostic->location->path][] = $diagnostic;
+            if ($diagnostic->code !== DiagnosticCode::InvalidArchignorePattern) {
+                $diagnostics[$diagnostic->location->path][] = $diagnostic;
+            }
         }
         $this->diagnostics = $diagnostics;
         $dependencies = [];
@@ -214,7 +217,13 @@ final readonly class MetricSubjects
     /** @param list<string> $files */
     private function coupling(ProjectedGraph $graph, array $files): CouplingIndex
     {
-        return new CouplingIndex($graph, $files, $this->diagnostics, $this->allowPartial);
+        return new CouplingIndex(
+            $graph,
+            $files,
+            $this->diagnostics,
+            $this->allowPartial,
+            $this->analysis->source->discoveryDiagnostics === [],
+        );
     }
 
     /** @return list<MetricSubject> */
@@ -286,7 +295,7 @@ final readonly class MetricSubjects
         $counts = self::counts($files, $namespaces, $elements);
         $reason = $scope === MetricScope::Type && $counts[StructuralMetric::NamedTypeCount->value] !== 1
             ? 'The named type has ambiguous or duplicate declarations.' : null;
-        $diagnostics = [];
+        $diagnostics = $this->analysis->source->discoveryDiagnostics;
         $sources = [];
         $dependencies = [];
         $packages = [];

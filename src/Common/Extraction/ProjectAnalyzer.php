@@ -74,7 +74,7 @@ final readonly class ProjectAnalyzer
             : new SymbolResolver($facts, new ComposerAutoloadIndex($source->manifest, $facts, $options->includeDev));
         $targets = new TargetClassifier(PlatformSymbols::fromRuntime(), $packages);
 
-        $diagnostics = [];
+        $diagnostics = $source->discoveryDiagnostics;
         foreach ($facts as $file) {
             foreach ($file->declarations as $declaration) {
                 if ($declaration->typeDetails?->conditional === true) {

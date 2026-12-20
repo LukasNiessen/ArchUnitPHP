@@ -25,6 +25,7 @@ final readonly class CouplingIndex
         array $files,
         private array $diagnostics,
         private bool $allowPartial,
+        private bool $discoveryComplete = true,
     ) {
         $nodes = [];
         foreach ($graph->nodes as $node) {
@@ -51,6 +52,9 @@ final readonly class CouplingIndex
     /** @param list<string> $files */
     private function complete(array $files): bool
     {
+        if (!$this->discoveryComplete) {
+            return false;
+        }
         foreach ($files as $file) {
             if (($this->diagnostics[$file] ?? []) !== []) {
                 return false;

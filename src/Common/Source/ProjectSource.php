@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Source;
 
+use ArchUnitPHP\Common\Error\AnalysisDiagnostic;
 use ArchUnitPHP\Common\Error\SourceError;
 
 /** @internal */
@@ -17,12 +18,16 @@ final readonly class ProjectSource
     /**
      * @param array<string, string> $files Project-relative identifiers mapped to canonical local paths.
      * @param list<SourcePackage> $packages
+     * @param list<AnalysisDiagnostic> $discoveryDiagnostics
+     * @param array<string, string|null> $ignoreFingerprints
      */
     public function __construct(
         public string $root,
         public ComposerManifest $manifest,
         public array $files,
         array $packages = [],
+        public array $discoveryDiagnostics = [],
+        public array $ignoreFingerprints = [],
     ) {
         $this->packages = $packages === [] ? [SourcePackage::root($root, $manifest, $files)] : $packages;
         $owners = [];

@@ -20,6 +20,7 @@ final class ProjectLocator
         ?array $analysisRoots = null,
         bool $includeDev = true,
         ?array $workspaceRoots = null,
+        bool $honorArchIgnore = true,
     ): ProjectSource {
         if ($analysisRoots === []) {
             throw new UserError('An explicit source scope needs at least one path.');
@@ -27,11 +28,18 @@ final class ProjectLocator
 
         $root = $this->root($location);
         $manifest = ComposerManifest::read($root . '/composer.json');
+        $ignore = $honorArchIgnore ? ArchIgnore::read($root) : new ArchIgnore();
         if ($workspaceRoots !== null) {
-            return $this->workspace($root, $manifest, $analysisRoots, $includeDev, $workspaceRoots);
+            return $this->workspace($root, $manifest, $analysisRoots, $includeDev, $workspaceRoots, $ignore);
         }
 
-        return new ProjectSource($root, $manifest, $this->discover($root, $manifest, $analysisRoots, $includeDev));
+        return new ProjectSource(
+            $root,
+            $manifest,
+            $this->discover($root, $manifest, $analysisRoots, $includeDev, $ignore),
+            discoveryDiagnostics: $ignore->diagnostics,
+            ignoreFingerprints: $ignore->fingerprints,
+        );
     }
 
     /**
@@ -43,7 +51,9 @@ final class ProjectLocator
         ComposerManifest $manifest,
         ?array $analysisRoots,
         bool $includeDev,
+        ArchIgnore $ignore,
         bool $workspace = false,
+        string $packageRoot = '',
     ): array {
         if ($analysisRoots === []) {
             return [];
@@ -83,7 +93,7 @@ final class ProjectLocator
                 }
                 $candidates = [];
                 $seen = [];
-                $this->scan($root, $prefix, $excluded, $candidates, $seen, $workspace);
+                $this->scan($root, $prefix, $excluded, $candidates, $seen, $workspace, $ignore, $packageRoot);
                 $matcher = ComposerPath::treeMatcher($relative);
                 foreach ($candidates as $candidate => $absolute) {
                     if ($matcher->matches($candidate)) {
@@ -95,7 +105,7 @@ final class ProjectLocator
             }
 
             if ($this->verifyRoot($root, $relative, $workspace)) {
-                $this->scan($root, $relative, $excluded, $files, $visited, $workspace);
+                $this->scan($root, $relative, $excluded, $files, $visited, $workspace, $ignore, $packageRoot);
             }
         }
 
@@ -114,6 +124,7 @@ final class ProjectLocator
         ?array $analysisRoots,
         bool $includeDev,
         array $workspaceRoots,
+        ArchIgnore $rootIgnore,
     ): ProjectSource {
         $selected = WorkspaceRoots::discover($root, $manifest, $workspaceRoots);
         foreach ($analysisRoots ?? [] as $scopeRoot) {
@@ -124,6 +135,8 @@ final class ProjectLocator
         $packages = [];
         $files = [];
         $names = [];
+        $diagnostics = $rootIgnore->diagnostics;
+        $fingerprints = $rootIgnore->fingerprints;
         $allRoots = [['', $manifest]];
         foreach ($selected as $relative) {
             try {
@@ -139,7 +152,14 @@ final class ProjectLocator
         foreach ($allRoots as [$relative, $packageManifest]) {
             $absolute = $relative === '' ? $root : (realpath($root . '/' . $relative) ?: $root . '/' . $relative);
             $scope = WorkspaceRoots::scope($analysisRoots, $relative);
-            $localFiles = $this->discover($absolute, $packageManifest, $scope, $includeDev, workspace: true);
+            $ignore = $rootIgnore;
+            if ($relative !== '' && $rootIgnore->fingerprints !== []) {
+                $localIgnore = ArchIgnore::read($absolute, $relative);
+                $ignore = $rootIgnore->followedBy($localIgnore);
+                array_push($diagnostics, ...$localIgnore->diagnostics);
+                $fingerprints += $localIgnore->fingerprints;
+            }
+            $localFiles = $this->discover($absolute, $packageManifest, $scope, $includeDev, $ignore, true, $relative);
             $packageFiles = [];
             foreach ($localFiles as $path => $file) {
                 $key = $relative === '' ? $path : $relative . '/' . $path;
@@ -170,7 +190,7 @@ final class ProjectLocator
         }
         ksort($files, SORT_STRING);
 
-        return new ProjectSource($root, $manifest, $files, $packages);
+        return new ProjectSource($root, $manifest, $files, $packages, $diagnostics, $fingerprints);
     }
 
     private function root(?string $location): string
@@ -242,6 +262,8 @@ final class ProjectLocator
         array &$files,
         array &$visited,
         bool $workspace,
+        ArchIgnore $ignore,
+        string $packageRoot,
     ): void {
         foreach ($excluded as $path) {
             if ($relative === $path || str_starts_with($relative, $path . '/')) {
@@ -296,12 +318,17 @@ final class ProjectLocator
                     $files,
                     $visited,
                     $workspace,
+                    $ignore,
+                    $packageRoot,
                 );
             }
         } elseif (
             is_file($resolved) && in_array(strtolower(pathinfo($relative, PATHINFO_EXTENSION)), ['php', 'inc'], true)
         ) {
-            $files[(new ProjectRelativePath($relative))->value] = $resolved;
+            $path = $packageRoot === '' ? $relative : $packageRoot . '/' . $relative;
+            if (!$ignore->ignores($path)) {
+                $files[(new ProjectRelativePath($relative))->value] = $resolved;
+            }
         }
     }
 }

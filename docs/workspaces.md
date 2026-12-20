@@ -40,3 +40,4 @@ Explicit `sourceRoots` are workspace-relative paths distributed across the selec
 They override autoload source discovery while keeping the package boundaries. Unselected
 dependencies can remain unresolved, as in single-package scoped analysis. The graph cache includes
 every selected package manifest, its source membership and relevant vendor metadata.
+Workspace and package [`.archignore` rules](archignore.md) can further filter discovered sources.

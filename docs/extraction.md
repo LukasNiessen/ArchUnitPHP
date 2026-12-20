@@ -12,7 +12,8 @@ project root. Selected `.php` and `.inc` files are returned in project-relative 
 The root `vendor` and `.git` directories and a project-relative custom `config.vendor-dir` are
 excluded. Discovery skips symbolic links found during a directory walk. An explicit or configured
 source path through a symbolic link, a missing path, or a path escaping the project fails the check.
-Path identities use `/` and preserve spelling. Discovery currently handles one Composer project.
+Path identities use `/` and preserve spelling. Opt in to [Composer workspaces](workspaces.md) for
+nested packages. Use [`.archignore`](archignore.md) to exclude generated sources before parsing.
 
 Composer classmap entries can use `*` in source paths. Classmap exclusions affect classmap lookups
 and do not remove files from the analysis scope. The static index consults the classmap first,

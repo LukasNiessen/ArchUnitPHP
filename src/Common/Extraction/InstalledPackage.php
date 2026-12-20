@@ -45,7 +45,7 @@ final class InstalledPackage
         }
 
         try {
-            $project = (new ProjectLocator())->locate($this->absolute, includeDev: false);
+            $project = (new ProjectLocator())->locate($this->absolute, includeDev: false, honorArchIgnore: false);
 
             return SourceSnapshot::capture($project)->fingerprint === $this->fingerprint;
         } catch (TechnicalError) {
@@ -80,7 +80,7 @@ final class InstalledPackage
 
     private function analyze(AstExtractor $extractor): ComposerAutoloadIndex
     {
-        $project = (new ProjectLocator())->locate($this->absolute, includeDev: false);
+        $project = (new ProjectLocator())->locate($this->absolute, includeDev: false, honorArchIgnore: false);
         $snapshot = SourceSnapshot::capture($project);
         $facts = [];
         foreach ($snapshot->contents as $path => $source) {

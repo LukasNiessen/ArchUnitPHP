@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Extraction;
 
+use ArchUnitPHP\Common\Error\DiagnosticCode;
 use ArchUnitPHP\Common\Error\IncompleteAnalysis;
 use ArchUnitPHP\Common\FluentApi\ExtractionStrictness;
 
@@ -27,7 +28,10 @@ final class DependencyCompleteness
         $selected = array_fill_keys($files, true);
         $diagnostics = [];
         foreach ($analysis->diagnostics as $diagnostic) {
-            if (isset($selected[$diagnostic->location->path])) {
+            if (
+                isset($selected[$diagnostic->location->path])
+                || $diagnostic->code === DiagnosticCode::InvalidArchignorePattern
+            ) {
                 $diagnostics[] = $diagnostic;
             }
         }

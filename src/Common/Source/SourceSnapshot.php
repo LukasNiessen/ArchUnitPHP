@@ -28,6 +28,7 @@ final readonly class SourceSnapshot
                 $package->name, $package->relativeRoot, $package->manifest->data, array_keys($package->files),
             ], $source->packages),
             $source->files,
+            $source->ignoreFingerprints,
             $hashes,
         ])));
     }
