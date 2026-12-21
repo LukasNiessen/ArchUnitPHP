@@ -56,7 +56,7 @@ final class PatternTest extends TestCase
 
     public function testMatchesPhpNamespaceGlobsWithNativeSeparators(): void
     {
-        $selector = PatternSet::all()->with(MatchTarget::Namespace, 'App\\Domain\\**');
+        $selector = PatternSet::all()->with(MatchTarget::NamespaceName, 'App\\Domain\\**');
 
         self::assertTrue($selector->matches(static fn (): string => '\\App\\Domain\\Nested'));
         self::assertFalse($selector->matches(static fn (): string => 'App\\Database'));

@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+    tags: ['v[0-9]*']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,8 +16,9 @@ concurrency:
 
 jobs:
   verify:
+    name: PHP ${{ matrix.php }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -31,12 +34,46 @@ jobs:
           tools: composer:2.11.4
           coverage: none
           extensions: dom, mbstring, xml, xmlwriter, zip
+      - name: Locate Composer's archive cache
+        id: composer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+          php --version > build/runtime.txt
+          php --modules >> build/runtime.txt
+          composer --version >> build/runtime.txt
+          $cache = composer config cache-files-dir --absolute
+          "path=$cache" >> $env:GITHUB_OUTPUT
+      - name: Cache dependency archives
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ steps.composer.outputs.path }}
+          key: composer-${{ runner.os }}-${{ matrix.php }}-${{ hashFiles('**/composer.lock') }}
       - name: Install locked development dependencies
         run: composer install --prefer-dist --no-interaction --no-progress --no-plugins --no-scripts
       - name: Verify the actual PHP environment
         run: composer check-platform-reqs
-      - name: Run quality checks
-        run: composer check
+      - name: Validate package metadata
+        run: composer package:validate
+      - name: Check PSR-12
+        run: composer format:check
+      - name: Run PHPStan at level 10
+        run: composer analyse
+      - name: Run unit, integration, acceptance and self-architecture tests
+        run: php vendor/bin/phpunit --log-junit build/test-results.xml
+      - name: Verify the documentation build
+        run: composer docs:build
       - name: Install the package in a clean consumer
         shell: pwsh
         run: ./tests/Integration/package-smoke.ps1 -WithPest:('${{ matrix.php }}' -eq '8.3' -and '${{ matrix.os }}' -eq 'ubuntu-24.04')
+      - name: Retain test results and documentation
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: checks-${{ matrix.os }}-php-${{ matrix.php }}
+          path: |
+            build/runtime.txt
+            build/test-results.xml
+            build/site/
+          if-no-files-found: warn
+          retention-days: 7

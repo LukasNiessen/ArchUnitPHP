@@ -36,3 +36,21 @@ the PHP library's explicitly dynamic callback APIs while exercising all resolved
 `tests/Fixtures/DogfoodViolation` uses the same module layout and deliberately forbidden internal
 and package dependencies, so each exact dogfood rule must produce an architecture violation on
 that negative control. Both checks run in the default PHPUnit integration suite and CI.
+
+## Continuous integration
+
+The CI workflow runs the PHP 8.3, 8.4, 8.5 and 8.6 matrix on Ubuntu 24.04 and Windows Server
+2025. Pull requests, pushes to main and version tags run the same checks. The workflow pins
+Composer 2.11.4 and each action revision. Composer installs use the repository and consumer lockfiles.
+Only downloaded package archives are cached, keyed by platform, PHP version and lockfile hashes.
+
+Each job validates the actual runtime and extensions, package metadata, PSR-12, PHPStan level 10,
+the entire PHPUnit suite and the documentation build. The standalone package test runs on every
+combination. The additional Pest test runs on Ubuntu with the minimum supported PHP version.
+Runtime versions, loaded extensions, JUnit output and generated pages are available as job artifacts
+for seven days. The separate [documentation workflow](documentation.md) handles Pages deployment.
+
+For local verification run `composer check-platform-reqs`, `composer check` and `composer docs:build`
+after a locked install. Use `pwsh -File tests/Integration/package-smoke.ps1 -WithPest` for both
+consumer installations. Each consumer uses a path repository pointing at the freshly extracted
+archive, with mirroring enabled so the package is tested in an independent dependency tree.

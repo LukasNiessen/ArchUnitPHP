@@ -1,0 +1,159 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "1df5858de70b4d96c515192eb519ef9a",
+    "packages": [
+        {
+            "name": "lukasniessen/archunitphp",
+            "version": "dev-foundation",
+            "dist": {
+                "type": "path",
+                "url": "../package"
+            },
+            "require": {
+                "nikic/php-parser": "^5.10",
+                "php": "^8.3"
+            },
+            "require-dev": {
+                "league/commonmark": "^2.8",
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^12.5",
+                "squizlabs/php_codesniffer": "^4.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "ArchUnitPHP\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "ArchUnitPHP\\Tests\\": "tests/",
+                    "ArchUnitPHP\\Tools\\Documentation\\": "tools/docs/"
+                }
+            },
+            "archive": {
+                "exclude": [
+                    "/.github",
+                    "/.gitattributes",
+                    "/.gitignore",
+                    "/.phpstan.cache",
+                    "/.phpunit.cache",
+                    "/AGENTS.md",
+                    "/CLA.md",
+                    "/build",
+                    "/composer.lock",
+                    "/phpcs.xml.dist",
+                    "/phpstan.neon.dist",
+                    "/phpunit.xml.dist",
+                    "/tests",
+                    "/tools",
+                    "/vendor"
+                ]
+            },
+            "scripts": {
+                "analyse": [
+                    "phpstan analyse --no-progress --memory-limit=512M"
+                ],
+                "docs:build": [
+                    "@php tools/docs/build.php"
+                ],
+                "format:check": [
+                    "phpcs"
+                ],
+                "package:validate": [
+                    "@composer validate --strict"
+                ],
+                "test": [
+                    "phpunit"
+                ],
+                "check": [
+                    "@package:validate",
+                    "@format:check",
+                    "@analyse",
+                    "@test"
+                ]
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "Architecture testing for PHP projects.",
+            "transport-options": {
+                "symlink": false,
+                "relative": true
+            }
+        },
+        {
+            "name": "nikic/php-parser",
+            "version": "v5.10.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/nikic/PHP-Parser.git",
+                "reference": "95d3450d7b8421795182fb4e310aa3c949423fa7"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/nikic/PHP-Parser/zipball/95d3450d7b8421795182fb4e310aa3c949423fa7",
+                "reference": "95d3450d7b8421795182fb4e310aa3c949423fa7",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "ext-tokenizer": "*",
+                "php": ">=7.4"
+            },
+            "require-dev": {
+                "ircmaxell/php-yacc": "^0.0.7",
+                "phpunit/phpunit": "^9.0"
+            },
+            "bin": [
+                "bin/php-parse"
+            ],
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "5.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "PhpParser\\": "lib/PhpParser"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Nikita Popov"
+                }
+            ],
+            "description": "A PHP parser written in PHP",
+            "keywords": [
+                "parser",
+                "php"
+            ],
+            "support": {
+                "issues": "https://github.com/nikic/PHP-Parser/issues",
+                "source": "https://github.com/nikic/PHP-Parser/tree/v5.10.0"
+            },
+            "time": "2026-11-28T17:47:43+00:00",
+            "published-time": "2026-11-28T17:48:41+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {
+        "lukasniessen/archunitphp": 20
+    },
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {},
+    "platform-dev": {},
+    "plugin-api-version": "2.11.0"
+}

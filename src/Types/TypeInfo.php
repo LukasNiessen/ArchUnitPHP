@@ -92,7 +92,7 @@ final readonly class TypeInfo
         return match ($target) {
             MatchTarget::TypeName => $this->name,
             MatchTarget::TypeKind => $this->kind->value,
-            MatchTarget::Namespace => $this->namespace,
+            MatchTarget::NamespaceName => $this->namespace,
             MatchTarget::Attribute => $this->attributes,
             MatchTarget::ExtendedType => $this->parents,
             MatchTarget::ImplementedType => $this->interfaces,

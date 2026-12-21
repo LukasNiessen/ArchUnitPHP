@@ -61,7 +61,7 @@ final readonly class MetricSubject
     {
         return $selection->matches(fn (MatchTarget $target): string|array => match ($target) {
             MatchTarget::MetricName => $this->name,
-            MatchTarget::Namespace => $this->namespaces,
+            MatchTarget::NamespaceName => $this->namespaces,
             default => $this->files,
         });
     }

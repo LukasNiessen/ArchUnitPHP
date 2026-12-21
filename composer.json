@@ -33,7 +33,7 @@
         "sort-packages": true
     },
     "scripts": {
-        "analyse": "phpstan analyse --no-progress",
+        "analyse": "phpstan analyse --no-progress --memory-limit=512M",
         "docs:build": "@php tools/docs/build.php",
         "format:check": "phpcs",
         "package:validate": "@composer validate --strict",

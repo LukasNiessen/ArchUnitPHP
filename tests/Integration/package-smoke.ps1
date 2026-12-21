@@ -15,7 +15,7 @@ try {
     composer --working-dir="$root" archive --format=zip --file=archunitphp --dir="$scratch"
     Expand-Archive -LiteralPath (Join-Path $scratch 'archunitphp.zip') -DestinationPath $package
 
-    foreach ($path in @('composer.lock', 'tests', 'vendor')) {
+    foreach ($path in @('build', 'composer.lock', 'tests', 'tools', 'vendor')) {
         if (Test-Path -LiteralPath (Join-Path $package $path)) {
             throw "Unexpected development files in the Composer archive ($path)."
         }

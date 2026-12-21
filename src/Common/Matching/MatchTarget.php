@@ -9,7 +9,7 @@ enum MatchTarget
     case FileName;
     case Folder;
     case Path;
-    case Namespace;
+    case NamespaceName;
     case TypeName;
     case TypeKind;
     case Attribute;
@@ -46,7 +46,7 @@ enum MatchTarget
     private function isPhpName(): bool
     {
         return in_array($this, [
-            self::Namespace, self::TypeName, self::Attribute, self::ExtendedType, self::ImplementedType,
+            self::NamespaceName, self::TypeName, self::Attribute, self::ExtendedType, self::ImplementedType,
             self::MetricName,
         ], true);
     }

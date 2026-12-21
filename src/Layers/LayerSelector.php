@@ -42,7 +42,7 @@ final readonly class LayerSelector
 
     public function inNamespace(Pattern|string ...$patterns): self
     {
-        return new self($this->selection->with(MatchTarget::Namespace, ...$patterns));
+        return new self($this->selection->with(MatchTarget::NamespaceName, ...$patterns));
     }
 
     public function withType(Pattern|string ...$patterns): self
@@ -59,7 +59,7 @@ final readonly class LayerSelector
     public function matches(string $file, string $namespace, ?string $type): bool
     {
         return $this->selection->matches(static fn (MatchTarget $target): ?string => match ($target) {
-            MatchTarget::Namespace => $namespace,
+            MatchTarget::NamespaceName => $namespace,
             MatchTarget::TypeName => $type,
             default => $file,
         });

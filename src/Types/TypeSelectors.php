@@ -25,7 +25,7 @@ trait TypeSelectors
 
     public function inNamespace(Pattern|string ...$patterns): static
     {
-        return $this->refine(MatchTarget::Namespace, ...$patterns);
+        return $this->refine(MatchTarget::NamespaceName, ...$patterns);
     }
 
     public function inFile(string ...$paths): static

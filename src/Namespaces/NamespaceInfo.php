@@ -36,7 +36,7 @@ final readonly class NamespaceInfo
     public function matches(PatternSet $selection): bool
     {
         return $selection->matches(fn (MatchTarget $target): string|array => match ($target) {
-            MatchTarget::Namespace => $this->name,
+            MatchTarget::NamespaceName => $this->name,
             default => $this->files,
         });
     }

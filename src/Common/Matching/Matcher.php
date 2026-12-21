@@ -44,7 +44,7 @@ final readonly class Matcher
 
     public static function namespace(Pattern|string ...$patterns): self
     {
-        return self::for(MatchTarget::Namespace, ...$patterns);
+        return self::for(MatchTarget::NamespaceName, ...$patterns);
     }
 
     public static function typeName(Pattern|string ...$patterns): self

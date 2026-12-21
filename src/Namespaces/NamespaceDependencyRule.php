@@ -34,7 +34,7 @@ final readonly class NamespaceDependencyRule implements Checkable
         return new self(
             $this->subjects,
             $this->mood,
-            ($this->objects ?? PatternSet::all())->except(MatchTarget::Namespace, ...$patterns),
+            ($this->objects ?? PatternSet::all())->except(MatchTarget::NamespaceName, ...$patterns),
             $this->rationale,
         );
     }

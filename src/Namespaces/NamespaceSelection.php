@@ -36,7 +36,7 @@ final readonly class NamespaceSelection
 
     public function except(Pattern|string ...$patterns): self
     {
-        return new self($this->project, $this->selection->except(MatchTarget::Namespace, ...$patterns));
+        return new self($this->project, $this->selection->except(MatchTarget::NamespaceName, ...$patterns));
     }
 
     /**

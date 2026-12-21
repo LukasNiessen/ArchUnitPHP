@@ -67,7 +67,7 @@ final readonly class MetricSelection
 
     public function inNamespace(Pattern|string ...$patterns): self
     {
-        return $this->refine(MatchTarget::Namespace, ...$patterns);
+        return $this->refine(MatchTarget::NamespaceName, ...$patterns);
     }
 
     public function inFile(string ...$paths): self
