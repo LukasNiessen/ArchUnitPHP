@@ -1,9 +1,16 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
     "name": "lukasniessen/archunitphp",
-    "description": "Architecture testing for PHP projects.",
+    "description": "Test PHP architecture with Composer-aware dependency rules, cycle detection, graphs and metrics.",
     "type": "library",
+    "keywords": ["architecture", "dependency-analysis", "phpunit", "pest", "static-analysis"],
+    "homepage": "https://github.com/LukasNiessen/ArchUnitPHP",
     "license": "MIT",
+    "support": {
+        "issues": "https://github.com/LukasNiessen/ArchUnitPHP/issues",
+        "source": "https://github.com/LukasNiessen/ArchUnitPHP",
+        "docs": "https://github.com/LukasNiessen/ArchUnitPHP/tree/main/docs"
+    },
     "require": {
         "nikic/php-parser": "^5.10",
         "php": "^8.3"
@@ -13,6 +20,10 @@
         "phpstan/phpstan": "^2.2",
         "phpunit/phpunit": "^12.5",
         "squizlabs/php_codesniffer": "^4.0"
+    },
+    "suggest": {
+        "phpunit/phpunit": "Use the native PHPUnit 12 architecture constraint.",
+        "pestphp/pest": "Use the PHPUnit constraint from Pest 4 expectations."
     },
     "autoload": {
         "psr-4": {

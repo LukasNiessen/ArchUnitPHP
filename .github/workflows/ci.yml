@@ -27,6 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          fetch-depth: ${{ github.ref_type == 'tag' && '0' || '1' }}
           persist-credentials: false
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
@@ -62,12 +63,22 @@ jobs:
       - name: Run unit, integration, acceptance and self-architecture tests
         run: php vendor/bin/phpunit --log-junit build/test-results.xml
       - name: Verify the documentation build
-        run: composer docs:build
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            php tools/docs/build.php build/site $env:GITHUB_REF_NAME
+          } else {
+            composer docs:build
+          }
       - name: Check cold and warm performance budgets
         run: composer benchmark:check
       - name: Install the package in a clean consumer
         shell: pwsh
         run: ./tests/Integration/package-smoke.ps1 -WithPest:('${{ matrix.php }}' -eq '8.3' -and '${{ matrix.os }}' -eq 'ubuntu-24.04')
+      - name: Verify the exact annotated release in an external project
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        run: ./tests/Integration/release-smoke.ps1 -Tag $env:GITHUB_REF_NAME
       - name: Retain test results, performance data and documentation
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6

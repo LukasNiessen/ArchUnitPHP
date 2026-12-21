@@ -8,10 +8,11 @@ and measure architecture. Analysis reads PHP and Composer metadata without runni
 
 ArchUnitPHP supports PHP 8.3–8.6 on Windows and Linux with Composer 2.11 (CI uses 2.11.4).
 The runtime library uses PHP-Parser 5. PHPUnit and Pest are optional.
-Once the first preview is published, install it as a development dependency.
+The first preview targets `v0.1.0-beta.1`. Once published, install that exact version as a
+development dependency.
 
 ```bash
-composer require --dev "lukasniessen/archunitphp:^0.1@beta"
+composer require --dev "lukasniessen/archunitphp:0.1.0-beta.1"
 ```
 
 To use the development checkout before publication, place ArchUnitPHP beside your Composer project.
@@ -216,5 +217,7 @@ Run the clean Composer consumer smoke test using PowerShell 7.4 or newer.
 pwsh -File tests/Integration/package-smoke.ps1 -WithPest
 ```
 
-See the [acceptance suite](docs/acceptance.md) and [contribution guidance](AGENTS.md). The project
-is MIT licensed. Public changes are tracked in the [issue backlog](https://github.com/LukasNiessen/ArchUnitPHP/issues).
+See the [acceptance suite](docs/acceptance.md), [performance budgets](docs/performance.md),
+[documentation builds](docs/documentation.md), [release verification](docs/releases.md) and
+[contribution guidance](AGENTS.md). The project is MIT licensed.
+[Changelog](CHANGELOG.md) · [Issue backlog](https://github.com/LukasNiessen/ArchUnitPHP/issues)

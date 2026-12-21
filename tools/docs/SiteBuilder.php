@@ -39,7 +39,11 @@ final readonly class SiteBuilder
 
     public function build(): void
     {
-        $sources = ['README.md' => 'index.html', 'AGENTS.md' => 'contributing.html'];
+        $sources = [
+            'README.md' => 'index.html',
+            'AGENTS.md' => 'contributing.html',
+            'CHANGELOG.md' => 'changelog.html',
+        ];
         foreach (glob($this->root . '/docs/*.md') ?: [] as $path) {
             $name = basename($path, '.md');
             $sources['docs/' . $name . '.md'] = $name . '.html';

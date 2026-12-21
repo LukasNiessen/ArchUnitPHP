@@ -1,0 +1,28 @@
+# Changelog
+
+## 0.1.0-beta.1
+
+First preview of ArchUnitPHP for PHP 8.3–8.6. Composer coordinates are
+`lukasniessen/archunitphp`. The library is distributed under the MIT license.
+
+### Architecture rules
+
+- Select files, named PHP types, namespaces and slices. Check forbidden dependencies, permitted
+  targets, dependency cycles, layer policies and PlantUML diagrams.
+- Compose immutable rules, exclude specific matches and attach an architectural rationale with
+  `because()`. Inspect structured violations or use the standalone, PHPUnit 12 and Pest 4 adapters.
+
+### Analysis and reporting
+
+- Analyze Composer autoload roots, installed packages, optional workspaces, includes and PHP symbols
+  without executing application source. Inspect diagnostics, retain reference evidence and use
+  content-verified caching, explicit logging and project-level ignore files.
+- Export dependency graphs as HTML, JSON, CSV, DOT, D2 or Mermaid. Measure structural counts,
+  cohesion, coupling and distance, define custom metrics and thresholds, and export offline reports.
+
+### Compatibility
+
+The preview covers static references. Variable class names, dynamic includes and calls, runtime
+aliases and framework-generated behavior can produce incomplete results. The default strict policy
+protects dependency checks from inconclusive passes. See the [extraction contract](docs/extraction.md)
+and [support and release guide](docs/releases.md).

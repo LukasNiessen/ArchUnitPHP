@@ -8,7 +8,7 @@
   Windows. Composer 2.11 is the supported contributor toolchain, with CI pinned to 2.11.4.
   The committed lockfile makes the development tools reproducible. Dependency resolution targets
   PHP 8.3, and CI also checks the actual runtime and extensions.
-- The first preview will use a `0.x` version. Patch releases within a minor are backward-compatible.
+- The first preview targets `v0.1.0-beta.1`. Patch releases within a minor are backward-compatible.
   Breaking public API changes require a minor bump and migration notes until 1.0. After 1.0 the
   public API follows SemVer. Types tagged `@internal` are outside the public API.
 
@@ -22,9 +22,9 @@
   target autoloader, execute PHP source, invoke Composer scripts, or use runtime reflection on app
   classes. Unknown dependencies must be visible through diagnostics or explicit coverage limits.
 - Canonical project file identities use UTF-8 and `/`, preserving case and spelling. The internal
-  `ProjectRelativePath` value checks the lexical form. Discovery will prove physical containment,
-  including symlink policy, before creating identities. A native discovery adapter must handle
-  filenames that contain literal backslashes before passing them to a separator-normalizing value.
+  `ProjectRelativePath` value checks the lexical form. Discovery verifies physical containment and
+  the symlink policy before creating identities. Directory walks reject native filenames containing
+  literal backslashes before passing them to a separator-normalizing value.
 
 ## Rule and failure contracts
 
