@@ -9,6 +9,7 @@
         "php": "^8.3"
     },
     "require-dev": {
+        "league/commonmark": "^2.8",
         "phpstan/phpstan": "^2.2",
         "phpunit/phpunit": "^12.5",
         "squizlabs/php_codesniffer": "^4.0"
@@ -20,7 +21,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "ArchUnitPHP\\Tests\\": "tests/"
+            "ArchUnitPHP\\Tests\\": "tests/",
+            "ArchUnitPHP\\Tools\\Documentation\\": "tools/docs/"
         }
     },
     "config": {
@@ -32,6 +34,7 @@
     },
     "scripts": {
         "analyse": "phpstan analyse --no-progress",
+        "docs:build": "@php tools/docs/build.php",
         "format:check": "phpcs",
         "package:validate": "@composer validate --strict",
         "test": "phpunit",
@@ -51,11 +54,13 @@
             "/.phpunit.cache",
             "/AGENTS.md",
             "/CLA.md",
+            "/build",
             "/composer.lock",
             "/phpcs.xml.dist",
             "/phpstan.neon.dist",
             "/phpunit.xml.dist",
             "/tests",
+            "/tools",
             "/vendor"
         ]
     }

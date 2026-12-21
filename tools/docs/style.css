@@ -1,0 +1,36 @@
+:root { color-scheme: light; --ink: #17283b; --muted: #46596c; --blue: #1a5d91; --surface: #f3f6f9; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.65 system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 1.3rem; padding: 1rem 2rem; background: #17283b; color: #fff; }
+header a { color: #fff; font-weight: 650; text-decoration: none; }
+header a:first-child { font-size: 1.3rem; }
+header a:last-child { margin-left: auto; }
+header span { color: #cad9e5; font-size: .9rem; }
+.layout { display: grid; grid-template-columns: minmax(230px, 280px) minmax(0, 960px); min-height: calc(100vh - 65px); }
+nav { background: var(--surface); padding: 1.5rem 1rem; border-right: 1px solid #d5dfe8; }
+nav a { display: block; padding: .5rem .75rem; color: var(--muted); line-height: 1.35; text-decoration: none; border-radius: 4px; }
+nav a[aria-current=page] { background: #dceaf5; color: #12466f; font-weight: 650; }
+nav a:hover, nav a:focus-visible { background: #e4ecf1; }
+main { padding: 2rem clamp(1.25rem, 5vw, 4.5rem) 4rem; overflow-wrap: anywhere; min-width: 0; }
+h1, h2, h3 { line-height: 1.25; letter-spacing: -.025em; }
+h1 { font-size: 2.4rem; margin-top: 0; }
+h2 { font-size: 1.65rem; margin-top: 2.5rem; border-bottom: 1px solid #d5dfe8; padding-bottom: .45rem; }
+a { color: var(--blue); text-underline-offset: .15em; }
+.heading-permalink { margin-right: .4em; font-size: .75em; text-decoration: none; opacity: .65; }
+pre { background: #14283f; color: #f4f8fc; padding: 1rem 1.2rem; border-radius: 6px; overflow-x: auto; }
+code { font: .9em/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; }
+:not(pre) > code { color: #153d5d; background: #edf2f6; padding: .1rem .25rem; border-radius: 3px; }
+table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; }
+td, th { border: 1px solid #d5dfe8; padding: .55rem .8rem; vertical-align: top; }
+th { background: var(--surface); text-align: left; }
+.api-index { columns: 2; column-gap: 2rem; font-size: .9rem; }
+.api-entry h2 { font-size: 1.15rem; overflow-wrap: anywhere; }
+@media (max-width: 720px) {
+  header { flex-wrap: wrap; gap: .6rem; padding: .8rem 1rem; }
+  .layout { display: block; }
+  nav { display: flex; flex-wrap: wrap; gap: .25rem; border-right: 0; border-bottom: 1px solid #d5dfe8; }
+  nav a { font-size: .9rem; }
+  main { padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 1.9rem; }
+  .api-index { columns: 1; }
+}

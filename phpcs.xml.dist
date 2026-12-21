@@ -2,6 +2,7 @@
 <ruleset name="ArchUnitPHP">
     <file>src</file>
     <file>tests</file>
+    <file>tools</file>
     <exclude-pattern>*/vendor/*</exclude-pattern>
     <rule ref="PSR12"/>
 </ruleset>

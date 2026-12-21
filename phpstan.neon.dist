@@ -7,3 +7,4 @@ parameters:
         - tests/Unit
         - tests/Integration
         - tests/Fixtures/Consumer/smoke.php
+        - tools
