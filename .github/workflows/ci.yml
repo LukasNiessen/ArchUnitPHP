@@ -63,10 +63,12 @@ jobs:
         run: php vendor/bin/phpunit --log-junit build/test-results.xml
       - name: Verify the documentation build
         run: composer docs:build
+      - name: Check cold and warm performance budgets
+        run: composer benchmark:check
       - name: Install the package in a clean consumer
         shell: pwsh
         run: ./tests/Integration/package-smoke.ps1 -WithPest:('${{ matrix.php }}' -eq '8.3' -and '${{ matrix.os }}' -eq 'ubuntu-24.04')
-      - name: Retain test results and documentation
+      - name: Retain test results, performance data and documentation
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -74,6 +76,7 @@ jobs:
           path: |
             build/runtime.txt
             build/test-results.xml
+            build/performance.json
             build/site/
           if-no-files-found: warn
           retention-days: 7

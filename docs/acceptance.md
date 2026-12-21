@@ -45,9 +45,10 @@ Composer 2.11.4 and each action revision. Composer installs use the repository a
 Only downloaded package archives are cached, keyed by platform, PHP version and lockfile hashes.
 
 Each job validates the actual runtime and extensions, package metadata, PSR-12, PHPStan level 10,
-the entire PHPUnit suite and the documentation build. The standalone package test runs on every
+the entire PHPUnit suite, documentation build and [performance budgets](performance.md).
+The standalone package test runs on every
 combination. The additional Pest test runs on Ubuntu with the minimum supported PHP version.
-Runtime versions, loaded extensions, JUnit output and generated pages are available as job artifacts
+Runtime versions, loaded extensions, performance results, JUnit output and generated pages are available as job artifacts
 for seven days. The separate [documentation workflow](documentation.md) handles Pages deployment.
 
 For local verification run `composer check-platform-reqs`, `composer check` and `composer docs:build`

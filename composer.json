@@ -22,7 +22,8 @@
     "autoload-dev": {
         "psr-4": {
             "ArchUnitPHP\\Tests\\": "tests/",
-            "ArchUnitPHP\\Tools\\Documentation\\": "tools/docs/"
+            "ArchUnitPHP\\Tools\\Documentation\\": "tools/docs/",
+            "ArchUnitPHP\\Tools\\Performance\\": "tools/performance/"
         }
     },
     "config": {
@@ -34,6 +35,8 @@
     },
     "scripts": {
         "analyse": "phpstan analyse --no-progress --memory-limit=512M",
+        "benchmark": "@php tools/performance/run.php",
+        "benchmark:check": "@php tools/performance/run.php --check",
         "docs:build": "@php tools/docs/build.php",
         "format:check": "phpcs",
         "package:validate": "@composer validate --strict",

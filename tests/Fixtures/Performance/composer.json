@@ -1,0 +1,8 @@
+{
+    "name": "archunitphp-fixtures/performance",
+    "autoload": {
+        "psr-4": {"Bench\\": "src/"},
+        "classmap": ["legacy/"],
+        "files": ["bootstrap.php"]
+    }
+}
