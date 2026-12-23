@@ -201,6 +201,22 @@ Read the [source discovery and extraction contract](docs/extraction.md),
 [rule rationale](docs/rationale.md), [logging](docs/logging.md), and
 [foundation and compatibility decisions](docs/decisions.md) for precise behavior.
 
+### When a package archive omits tests
+
+Composer distributions sometimes omit folders listed in `autoload-dev`. For a production-only
+graph, run the following from the extracted package root with ArchUnitPHP's autoloader loaded.
+
+```php
+use ArchUnitPHP\ArchUnit;
+use ArchUnitPHP\Common\Extraction\AnalysisOptions;
+
+$graph = ArchUnit::graph(options: new AnalysisOptions(includeDev: false))->snapshot();
+```
+
+For checks that include development files, use a full checkout. Restore missing production
+files or correct the manifest. Set `sourceRoots` only when intentionally replacing Composer's
+scope with specific paths. See [discovery errors](docs/extraction.md#missing-source-roots).
+
 ## Develop locally
 
 Use PHP 8.3–8.6 and Composer 2.11. Contributor tools require DOM, mbstring, XML, XMLWriter and ZIP

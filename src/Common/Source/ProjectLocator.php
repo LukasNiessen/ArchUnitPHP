@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Source;
 
+use ArchUnitPHP\Common\Error\MissingSourceRoot;
 use ArchUnitPHP\Common\Error\SourceError;
 use ArchUnitPHP\Common\Error\UserError;
 use FilesystemIterator;
@@ -58,7 +59,8 @@ final class ProjectLocator
         if ($analysisRoots === []) {
             return [];
         }
-        $roots = $analysisRoots ?? $manifest->autoload->roots();
+        $production = $manifest->autoload->roots();
+        $roots = $analysisRoots ?? $production;
         $classmap = $analysisRoots === null ? $manifest->autoload->classmap : [];
         if ($analysisRoots === null && $includeDev) {
             $roots = [...$roots, ...$manifest->autoloadDev->roots()];
@@ -86,9 +88,12 @@ final class ProjectLocator
                 throw new SourceError('A Composer source path escapes the project root.', 'composer.json');
             }
 
+            $section = $analysisRoots !== null
+                ? 'sourceRoots'
+                : (in_array($path, $production, true) ? 'autoload' : 'autoload-dev');
             if (str_contains($relative, '*') && in_array($path, $classmap, true)) {
                 $prefix = ComposerPath::literalPrefix($relative);
-                if (!$this->verifyRoot($root, $prefix, $workspace)) {
+                if (!$this->verifyRoot($root, $prefix, $workspace, $section, $packageRoot)) {
                     continue;
                 }
                 $candidates = [];
@@ -104,7 +109,7 @@ final class ProjectLocator
                 continue;
             }
 
-            if ($this->verifyRoot($root, $relative, $workspace)) {
+            if ($this->verifyRoot($root, $relative, $workspace, $section, $packageRoot)) {
                 $this->scan($root, $relative, $excluded, $files, $visited, $workspace, $ignore, $packageRoot);
             }
         }
@@ -226,8 +231,14 @@ final class ProjectLocator
         throw new SourceError('No composer.json file was found in the current directory or its parents.');
     }
 
-    private function verifyRoot(string $root, string $relative, bool $workspace): bool
-    {
+    /** @param 'autoload'|'autoload-dev'|'sourceRoots' $section */
+    private function verifyRoot(
+        string $root,
+        string $relative,
+        bool $workspace,
+        string $section = 'sourceRoots',
+        string $packageRoot = '',
+    ): bool {
         if ($relative === '') {
             return true;
         }
@@ -244,7 +255,7 @@ final class ProjectLocator
         }
 
         if (!file_exists($candidate)) {
-            throw new SourceError('A configured source path does not exist.', $relative);
+            throw new MissingSourceRoot($relative, $section, $packageRoot);
         }
 
         return true;

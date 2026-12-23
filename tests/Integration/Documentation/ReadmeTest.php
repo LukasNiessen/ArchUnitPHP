@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Tests\Integration\Documentation;
 
+use ArchUnitPHP\Graph\GraphSnapshot;
 use PhpParser\ParserFactory;
 use PHPUnit\Framework\TestCase;
 
@@ -63,6 +64,29 @@ final class ReadmeTest extends TestCase
                 rmdir($temporary . '/' . $directory);
             }
             rmdir($temporary);
+        }
+    }
+
+    public function testProductionOnlyExampleRunsFromADistributionWithoutTests(): void
+    {
+        $examples = array_values(array_filter(
+            self::examples(),
+            static fn (string $code): bool => str_contains($code, 'new AnalysisOptions(includeDev: false)'),
+        ));
+        self::assertCount(1, $examples);
+        $file = tempnam(sys_get_temp_dir(), 'archive-example');
+        self::assertIsString($file);
+        $cwd = getcwd();
+        self::assertIsString($cwd);
+        try {
+            self::assertTrue(chdir(dirname(__DIR__, 2) . '/Fixtures/Distribution/package'));
+            file_put_contents($file, "<?php\n" . $examples[0] . "\nreturn \$graph;");
+            $graph = require $file;
+            self::assertInstanceOf(GraphSnapshot::class, $graph);
+            self::assertSame(['src/Widget.php'], array_column($graph->nodes, 'label'));
+        } finally {
+            chdir($cwd);
+            unlink($file);
         }
     }
 

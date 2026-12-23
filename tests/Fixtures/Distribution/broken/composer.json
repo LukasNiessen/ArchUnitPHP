@@ -1,0 +1,1 @@
+{"name":"fixture/broken","autoload":{"classmap":["missing/*/src"]},"autoload-dev":{"classmap":["missing/*/src"]}}

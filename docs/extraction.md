@@ -23,6 +23,19 @@ entries retain manifest order as metadata. Analysis never executes the listed fi
 See the [Composer autoload schema](https://getcomposer.org/doc/04-schema.md#autoload) and
 [PSR-4](https://www.php-fig.org/psr/psr-4/).
 
+## Missing source roots
+
+When a selected source path is absent, `MissingSourceRoot` extends `SourceError` with the
+project-relative `sourcePath`, the selecting `section` and the owning `manifestPath`. For
+example, a workspace can report `packages/billing/tests` from `autoload-dev` in
+`packages/billing/composer.json`. An explicit `sourceRoots` entry has no owning manifest.
+For wildcard classmaps the missing path is the literal directory before the first wildcard.
+
+Use the [production-only example](../README.md#when-a-package-archive-omits-tests) for archives
+that omit the test tree. This excludes development paths for every selected package. Keep the
+default when checking a full checkout. Missing production paths and explicitly selected paths
+still fail. Invalid paths and symlink escapes are rejected independently of discovery hints.
+
 ## Syntax facts
 
 The PHP-Parser backend reads source as text and returns library-owned facts. Named declarations

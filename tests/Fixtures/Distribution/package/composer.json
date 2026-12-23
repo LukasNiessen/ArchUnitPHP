@@ -1,0 +1,5 @@
+{
+    "name": "fixture/packaged",
+    "autoload": {"psr-4": {"Packaged\\": "src/"}},
+    "autoload-dev": {"psr-4": {"Packaged\\Test\\": "tests/"}}
+}

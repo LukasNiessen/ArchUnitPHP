@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Tests\Integration\Common\Source;
 
+use ArchUnitPHP\Common\Error\MissingSourceRoot;
 use ArchUnitPHP\Common\Error\SourceError;
 use ArchUnitPHP\Common\Error\UserError;
 use ArchUnitPHP\Common\Source\ProjectLocator;
@@ -67,8 +68,50 @@ final class ProjectLocatorTest extends TestCase
         try {
             (new ProjectLocator())->locate(dirname(__DIR__, 3) . '/Fixtures/Discovery', ['src/NotFound.php']);
             self::fail('An explicit missing path should fail discovery.');
-        } catch (SourceError $error) {
+        } catch (MissingSourceRoot $error) {
             self::assertSame('src/NotFound.php', $error->sourcePath);
+            self::assertNull($error->manifestPath);
+            self::assertSame('sourceRoots', $error->section);
+            self::assertStringNotContainsString('includeDev', $error->getMessage());
+        }
+    }
+
+    public function testPackagedProjectsIdentifyTheManifestAndDevelopmentRoot(): void
+    {
+        $root = dirname(__DIR__, 3) . '/Fixtures/Distribution';
+        $locator = new ProjectLocator();
+        foreach (['', 'package/'] as $prefix) {
+            $project = $prefix === '' ? $root . '/package' : $root;
+            $workspaces = $prefix === '' ? null : ['package'];
+            try {
+                $locator->locate($project, workspaceRoots: $workspaces);
+                self::fail('A missing development root should fail default discovery.');
+            } catch (MissingSourceRoot $error) {
+                self::assertSame($prefix . 'tests', $error->sourcePath);
+                self::assertSame($prefix . 'composer.json', $error->manifestPath);
+                self::assertSame('autoload-dev', $error->section);
+                foreach ([$prefix . 'tests', $prefix . 'composer.json', 'autoload-dev', 'includeDev: false'] as $part) {
+                    self::assertStringContainsString($part, $error->getMessage());
+                }
+                self::assertStringNotContainsString($root, $error->getMessage());
+            }
+            $source = $locator->locate($project, includeDev: false, workspaceRoots: $workspaces);
+            self::assertContains($prefix . 'src/Widget.php', $source->paths());
+        }
+    }
+
+    public function testMissingProductionPathsCannotBeSkippedByChangingDevelopmentOptions(): void
+    {
+        foreach ([true, false] as $dev) {
+            try {
+                (new ProjectLocator())->locate(dirname(__DIR__, 3) . '/Fixtures/Distribution/broken', includeDev: $dev);
+                self::fail('Missing classmap prefix must prevent discovery.');
+            } catch (MissingSourceRoot $error) {
+                self::assertSame('missing', $error->sourcePath);
+                self::assertSame('autoload', $error->section);
+                self::assertSame('composer.json', $error->manifestPath);
+                self::assertStringNotContainsString('includeDev', $error->getMessage());
+            }
         }
     }
 
