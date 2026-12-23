@@ -28,7 +28,12 @@ See the [Composer autoload schema](https://getcomposer.org/doc/04-schema.md#auto
 The PHP-Parser backend reads source as text and returns library-owned facts. Named declarations
 carry their qualified name, declaration kind and location. Symbol references carry their kind,
 source line and containing named type when available. Grouped aliases are resolved during AST
-traversal. An unqualified namespaced function or constant reference retains both the namespaced
+traversal. An import used only as a namespace prefix, such as `use Vendor\Lib;` followed by
+`new Lib\Client()`, contributes the concrete reference at its use site. The prefix itself does
+not imply a class or package dependency. An unused import or an alias also used directly as a
+type retains its class-import evidence. Alias tracking resets for each namespace block.
+Missing or ambiguous concrete names still produce diagnostics.
+An unqualified namespaced function or constant reference retains both the namespaced
 candidate and the possible global fallback for the resolver. Variable classes, variable function
 calls, and evaluated code produce explicit diagnostics.
 Other runtime dispatch, aliases, and framework-generated code remain outside static inference.

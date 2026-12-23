@@ -24,6 +24,11 @@ final class AstFactsCollector extends NodeVisitorAbstract
     /** @var list<SymbolReference> */
     private array $references = [];
 
+    /** @var array<string, int> Class import positions still eligible for prefix-only use in this block. */
+    private array $aliases = [];
+    /** @var array<int, true> */
+    private array $prefixOnly = [];
+
     /** @var list<IncludeReference> */
     private array $includes = [];
 
@@ -51,6 +56,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
         }
 
         if ($node instanceof Stmt\Namespace_) {
+            $this->aliases = [];
             $this->namespace = $node->name?->toString() ?? '';
             $this->namespaces[] = $this->namespace;
         } elseif ($node instanceof Stmt\ClassLike) {
@@ -125,7 +131,7 @@ final class AstFactsCollector extends NodeVisitorAbstract
 
         return new FileFacts(
             $this->declarations,
-            $this->references,
+            array_values(array_diff_key($this->references, $this->prefixOnly)),
             $this->includes,
             $this->diagnostics,
             namespaces: $namespaces,
@@ -249,6 +255,9 @@ final class AstFactsCollector extends NodeVisitorAbstract
                 default => [SymbolKind::Type, ImportKind::ClassImport],
             };
 
+            if ($kind === SymbolKind::Type) {
+                $this->aliases[strtolower($use->getAlias()->toString())] = count($this->references);
+            }
             $this->references[] = new SymbolReference(
                 $kind,
                 $importKind,
@@ -389,6 +398,18 @@ final class AstFactsCollector extends NodeVisitorAbstract
     {
         if ($kind === SymbolKind::Type && $node->isSpecialClassName()) {
             return;
+        }
+
+        // Qualified type, function and constant names all use PHP's class alias table.
+        // A direct type use keeps its import, regardless of earlier or later prefix uses.
+        $alias = strtolower($node->getFirst());
+        $position = $this->aliases[$alias] ?? null;
+        if ($position !== null) {
+            if ($node->isQualified()) {
+                $this->prefixOnly[$position] = true;
+            } elseif ($node->isUnqualified() && $kind === SymbolKind::Type) {
+                unset($this->prefixOnly[$position], $this->aliases[$alias]);
+            }
         }
 
         $resolved = $node->getAttribute('resolvedName');
