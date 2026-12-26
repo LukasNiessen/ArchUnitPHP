@@ -9,6 +9,11 @@
   whose text declares a type with the requested short name. Results are unchanged, and a vendor file
   that no lookup needs can no longer fail the analysis.
 
+### Fixes
+
+- An installed package that declares autoload folders it does not ship, such as `laravel/pint`, no
+  longer fails every check with `MissingSourceRoot`. Lookups in those folders stay unresolved.
+
 ## 0.1.0-beta.1
 
 First preview of ArchUnitPHP for PHP 8.3–8.6. Composer coordinates are

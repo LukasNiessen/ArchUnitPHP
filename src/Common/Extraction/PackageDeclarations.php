@@ -85,9 +85,11 @@ final class PackageDeclarations
         return true;
     }
 
+    /** A folder that the package declares but does not ship declares nothing, as for Composer's autoloader. */
     private static function discover(string $root): ProjectSource
     {
-        return (new ProjectLocator())->locate($root, includeDev: false, honorArchIgnore: false);
+        return (new ProjectLocator(skipMissingAutoloadPaths: true))
+            ->locate($root, includeDev: false, honorArchIgnore: false);
     }
 
     private static function structure(ProjectSource $source): string

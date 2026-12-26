@@ -82,7 +82,9 @@ PHP runtime. The analyzer uses their metadata and never autoloads or reflects on
 Installed package evidence comes from Composer 2 `installed.json` and source files inside that
 vendor tree. A mapped namespace prefix alone never proves that an external symbol exists. The
 classifier checks actual declarations. Missing packages, generated names, and ambiguous owners
-remain unresolved. Includes of installed package files retain the package identity and file path.
+remain unresolved. An autoload folder that a package declares but does not ship declares nothing,
+as for Composer's autoloader. Includes of installed package files retain the package identity and
+file path.
 
 Package files are parsed only when a lookup needs them: the package's `files` autoload entries, the
 files at the PSR-4 or PSR-0 paths of a looked-up type, and the classmap files whose text can declare

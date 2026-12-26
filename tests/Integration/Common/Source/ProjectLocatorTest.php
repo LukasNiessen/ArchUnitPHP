@@ -115,6 +115,17 @@ final class ProjectLocatorTest extends TestCase
         }
     }
 
+    public function testInstalledPackageDiscoveryCanSkipMissingAutoloadPathsButNotExplicitRoots(): void
+    {
+        $locator = new ProjectLocator(skipMissingAutoloadPaths: true);
+        $root = dirname(__DIR__, 3) . '/Fixtures/Distribution';
+        self::assertSame([], $locator->locate($root . '/broken')->paths());
+        self::assertSame(['src/Widget.php'], $locator->locate($root . '/package')->paths());
+
+        $this->expectException(MissingSourceRoot::class);
+        $locator->locate(dirname(__DIR__, 3) . '/Fixtures/Discovery', ['src/NotFound.php']);
+    }
+
     public function testDoesNotFollowSymlinksOutOfTheSourceTree(): void
     {
         $temporary = tempnam(sys_get_temp_dir(), 'archunitphp');
