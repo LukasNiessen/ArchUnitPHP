@@ -3,7 +3,7 @@
 ## 0.1.0-beta.1
 
 First preview of ArchUnitPHP for PHP 8.3–8.6. Composer coordinates are
-`lukasniessen/archunitphp`. The library is distributed under the MIT license.
+`archunit/archunit`. The library is distributed under the MIT license.
 
 ### Architecture rules
 

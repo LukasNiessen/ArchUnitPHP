@@ -8,18 +8,19 @@ and measure architecture. Analysis reads PHP and Composer metadata without runni
 
 ArchUnitPHP supports PHP 8.3–8.6 on Windows and Linux with Composer 2.11 (CI uses 2.11.4).
 The runtime library uses PHP-Parser 5. PHPUnit and Pest are optional.
-The first preview targets `v0.1.0-beta.1`. Once published, install that exact version as a
+The first preview, `v0.1.0-beta.1`, is published on Packagist as
+[`archunit/archunit`](https://packagist.org/packages/archunit/archunit). Install it as a
 development dependency.
 
 ```bash
-composer require --dev "lukasniessen/archunitphp:0.1.0-beta.1"
+composer require --dev "archunit/archunit:0.1.0-beta.1"
 ```
 
 To use the development checkout before publication, place ArchUnitPHP beside your Composer project.
 
 ```bash
 composer config repositories.archunitphp path ../ArchUnitPHP
-composer require --dev "lukasniessen/archunitphp:@dev"
+composer require --dev "archunit/archunit:@dev"
 ```
 
 ## Write your first architecture rule

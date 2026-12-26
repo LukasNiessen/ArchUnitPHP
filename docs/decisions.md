@@ -2,7 +2,7 @@
 
 ## Package and compatibility
 
-- Composer coordinates are `lukasniessen/archunitphp`. PSR-4 maps `ArchUnitPHP\` to `src/` and
+- Composer coordinates are `archunit/archunit`. PSR-4 maps `ArchUnitPHP\` to `src/` and
   `ArchUnitPHP\Tests\` to `tests/` for contributors. The package uses the MIT license.
 - The runtime floor is PHP 8.3. The initial CI matrix covers PHP 8.3 through 8.6 on Ubuntu and
   Windows. Composer 2.11 is the supported contributor toolchain, with CI pinned to 2.11.4.

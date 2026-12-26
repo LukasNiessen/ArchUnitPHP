@@ -3,7 +3,7 @@
     "description": "Clean consumer for the ArchUnitPHP package smoke test.",
     "license": "MIT",
     "require": {
-        "lukasniessen/archunitphp": "dev-foundation"
+        "archunit/archunit": "dev-foundation"
     },
     "repositories": {
         "archunitphp": {
@@ -13,7 +13,7 @@
                 "reference": "none",
                 "symlink": false,
                 "versions": {
-                    "lukasniessen/archunitphp": "dev-foundation"
+                    "archunit/archunit": "dev-foundation"
                 }
             }
         }

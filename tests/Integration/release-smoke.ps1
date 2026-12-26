@@ -25,11 +25,11 @@ $manifest = @{
     name = 'archunitphp-fixtures/release-consumer'
     description = 'External architecture check for a tagged ArchUnitPHP release.'
     license = 'MIT'
-    require = @{ 'lukasniessen/archunitphp' = $version }
+    require = @{ 'archunit/archunit' = $version }
     config = @{ 'allow-plugins' = $false }
 }
 if (!$FromPackagist) {
-    $manifest.repositories = @(@{ type = 'git'; url = $root; only = @('lukasniessen/archunitphp') })
+    $manifest.repositories = @(@{ type = 'git'; url = $root; only = @('archunit/archunit') })
 }
 
 $consumer = [IO.Directory]::CreateTempSubdirectory('archunitphp-release-').FullName
@@ -40,13 +40,13 @@ try {
     composer --working-dir="$consumer" check-platform-reqs --no-dev
 
     $installed = Get-Content -Raw -LiteralPath (Join-Path $consumer 'vendor/composer/installed.json') | ConvertFrom-Json
-    $package = @($installed.packages | Where-Object name -CEQ 'lukasniessen/archunitphp')
+    $package = @($installed.packages | Where-Object name -CEQ 'archunit/archunit')
     if ($package.Count -ne 1 -or $package[0].version.TrimStart('v') -cne $version -or
         $package[0].source.reference -cne $commit) {
         throw 'Composer installed a different version or source reference.'
     }
     php (Join-Path $consumer 'smoke.php')
-    Write-Output "Verified lukasniessen/archunitphp $Tag at $commit."
+    Write-Output "Verified archunit/archunit $Tag at $commit."
 } finally {
     $directory = Get-Item -LiteralPath $consumer
     if ($directory.Parent.FullName -ne (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName.TrimEnd('\', '/') -or

@@ -1,6 +1,6 @@
 {
     "name": "archunitphp-fixtures/pest-consumer",
-    "require": {"lukasniessen/archunitphp": "dev-foundation"},
+    "require": {"archunit/archunit": "dev-foundation"},
     "require-dev": {"pestphp/pest": "4.7.8"},
     "config": {
         "allow-plugins": {"pestphp/pest-plugin": true}
@@ -12,7 +12,7 @@
             "options": {
                 "reference": "none",
                 "symlink": false,
-                "versions": {"lukasniessen/archunitphp": "dev-foundation"}
+                "versions": {"archunit/archunit": "dev-foundation"}
             }
         }
     }
