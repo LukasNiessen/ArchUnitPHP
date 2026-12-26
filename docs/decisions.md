@@ -8,9 +8,9 @@
   Windows. Composer 2.11 is the supported contributor toolchain, with CI pinned to 2.11.4.
   The committed lockfile makes the development tools reproducible. Dependency resolution targets
   PHP 8.3, and CI also checks the actual runtime and extensions.
-- The first preview targets `v0.1.0-beta.1`. Patch releases within a minor are backward-compatible.
-  Breaking public API changes require a minor bump and migration notes until 1.0. After 1.0 the
-  public API follows SemVer. Types tagged `@internal` are outside the public API.
+- Releases follow SemVer from `v1.0.0`. Patch and minor releases are backward-compatible. Breaking
+  public API changes require a major version and migration notes. Types tagged `@internal` are
+  outside the public API.
 
 ## Static analysis boundary
 

@@ -13,14 +13,14 @@ composer docs:build
 
 Open `build/site/index.html` locally. The pages are static, with a shared local stylesheet and no
 network or JavaScript dependency. For the same checkout, version and dependency lock the build
-produces the same page content. Builds use relative links, so the preview works offline or in a
+produces the same page content. Builds use relative links, so the site works offline or in a
 repository subdirectory.
 
-The website's root is the development preview of `main`. The **Versions** page links to immutable
-versioned documentation generated from each reachable, annotated `vX.Y.Z` or prerelease tag that
-contains the documentation tooling. Each tag uses its own checked-in guides, API and Composer lock.
+The website's root documents `main`. The **Versions** page links to immutable versioned
+documentation generated from each reachable, annotated version tag (`vX.Y.Z`) that contains the
+documentation tooling. Each tag uses its own checked-in guides, API and Composer lock.
 The version name appears in the header. To build a tagged checkout locally, run
-`php tools/docs/build.php build/site v0.1.0-beta.1` with that exact tag checked out.
+`php tools/docs/build.php build/site v1.0.0` with that exact tag checked out.
 
 The documentation workflow builds on pull requests and main pushes, and exposes the generated
 site as an artifact. Only main may deploy through the `github-pages` environment. Repository

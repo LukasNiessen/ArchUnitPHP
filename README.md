@@ -6,7 +6,7 @@
 <!-- spacer -->
 <p></p>
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Build & tests](https://img.shields.io/github/actions/workflow/status/dragonsec-ai/ArchUnitPHP/ci.yml?branch=main&label=build%20%26%20tests)](https://github.com/dragonsec-ai/ArchUnitPHP/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/archunit/archunit?include_prereleases)](https://packagist.org/packages/archunit/archunit)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Build & tests](https://img.shields.io/github/actions/workflow/status/dragonsec-ai/ArchUnitPHP/ci.yml?branch=main&label=build%20%26%20tests)](https://github.com/dragonsec-ai/ArchUnitPHP/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/archunit/archunit)](https://packagist.org/packages/archunit/archunit)
 
 </div>
 
@@ -26,12 +26,12 @@ _Inspired by the amazing ArchUnit library but we are not affiliated with ArchUni
 
 ArchUnitPHP supports PHP 8.3–8.6 on Windows and Linux with Composer 2.11 (CI uses 2.11.4).
 The runtime library uses PHP-Parser 5. PHPUnit and Pest are optional.
-The first preview, `v0.1.0-beta.1`, is published on Packagist as
+ArchUnitPHP is published on Packagist as
 [`archunit/archunit`](https://packagist.org/packages/archunit/archunit). Install it as a
 development dependency.
 
 ```bash
-composer require --dev "archunit/archunit:0.1.0-beta.1"
+composer require --dev archunit/archunit
 ```
 
 ### Write your first architecture rule
@@ -574,8 +574,8 @@ the current sources. See the [extraction contract](docs/extraction.md),
 
 ## 🚧 Limitations
 
-ArchUnitPHP is a preview. Until 1.0, breaking public API changes come with a minor version bump
-and migration notes.
+ArchUnitPHP follows [Semantic Versioning](https://semver.org/). Breaking public API changes come
+only with a new major version and migration notes.
 
 - **Static analysis only.** Variable class names, dynamic includes and calls, runtime aliases and
   framework-generated behavior can produce incomplete results. Dynamic constructs such as variable

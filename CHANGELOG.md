@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
+
+First stable release. The public API follows [Semantic Versioning](https://semver.org/): breaking
+changes come only with a new major version and migration notes. Declarations tagged `@internal` are
+outside the public API. Install it with `composer require --dev archunit/archunit`.
 
 ### Performance
 

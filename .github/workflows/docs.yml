@@ -32,7 +32,7 @@ jobs:
         run: composer install --prefer-dist --no-interaction --no-progress --no-plugins --no-scripts
       - name: Verify executable README examples
         run: php vendor/bin/phpunit tests/Integration/Documentation
-      - name: Build and verify preview and tagged documentation
+      - name: Build and verify main and tagged documentation
         shell: bash
         run: |
           set -euo pipefail
@@ -47,8 +47,8 @@ jobs:
             php "$release_tree/tools/docs/build.php" "$GITHUB_WORKSPACE/build/site/versions/$tag" "$tag"
             releases+=("$tag")
           done < <(git tag --merged HEAD --sort=-version:refname --list 'v[0-9]*')
-          php tools/docs/build.php build/site preview "${releases[@]}"
-      - name: Upload documentation preview
+          php tools/docs/build.php build/site main "${releases[@]}"
+      - name: Upload documentation site
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: documentation-site
