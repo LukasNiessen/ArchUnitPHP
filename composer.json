@@ -4,12 +4,12 @@
     "description": "Test PHP architecture with Composer-aware dependency rules, cycle detection, graphs and metrics.",
     "type": "library",
     "keywords": ["architecture", "dependency-analysis", "phpunit", "pest", "static-analysis"],
-    "homepage": "https://github.com/LukasNiessen/ArchUnitPHP",
+    "homepage": "https://github.com/dragonsec-ai/ArchUnitPHP",
     "license": "MIT",
     "support": {
-        "issues": "https://github.com/LukasNiessen/ArchUnitPHP/issues",
-        "source": "https://github.com/LukasNiessen/ArchUnitPHP",
-        "docs": "https://github.com/LukasNiessen/ArchUnitPHP/tree/main/docs"
+        "issues": "https://github.com/dragonsec-ai/ArchUnitPHP/issues",
+        "source": "https://github.com/dragonsec-ai/ArchUnitPHP",
+        "docs": "https://dragonsec-ai.github.io/ArchUnitPHP/"
     },
     "require": {
         "nikic/php-parser": "^5.10",
