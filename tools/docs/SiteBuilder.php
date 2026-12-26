@@ -252,7 +252,7 @@ final readonly class SiteBuilder
             . '<title>' . self::escape($navigation[$page]) . ' | ArchUnitPHP</title>'
             . '<link rel="stylesheet" href="style.css"></head><body><header><a href="index.html">ArchUnitPHP</a>'
             . '<span>' . self::escape($version) . '</span>'
-            . '<a href="https://github.com/LukasNiessen/ArchUnitPHP">GitHub</a>'
+            . '<a href="https://github.com/dragonsec-ai/ArchUnitPHP">GitHub</a>'
             . '</header><div class="layout"><nav aria-label="Documentation">' . $nav . '</nav><main>'
             . $body . '</main></div></body></html>' . "\n";
     }

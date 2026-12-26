@@ -237,4 +237,4 @@ pwsh -File tests/Integration/package-smoke.ps1 -WithPest
 See the [acceptance suite](docs/acceptance.md), [performance budgets](docs/performance.md),
 [documentation builds](docs/documentation.md), [release verification](docs/releases.md) and
 [contribution guidance](AGENTS.md). The project is MIT licensed.
-[Changelog](CHANGELOG.md) · [Issue backlog](https://github.com/LukasNiessen/ArchUnitPHP/issues)
+[Changelog](CHANGELOG.md) · [Issue backlog](https://github.com/dragonsec-ai/ArchUnitPHP/issues)
