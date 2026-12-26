@@ -4,10 +4,10 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "1bfb8022bbdb95aa4eda4a2c960297bf",
+    "content-hash": "8c460ef9294f728ab52f217355e81b38",
     "packages": [
         {
-            "name": "lukasniessen/archunitphp",
+            "name": "archunit/archunit",
             "version": "dev-foundation",
             "dist": {
                 "type": "path",
@@ -4253,7 +4253,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "lukasniessen/archunitphp": 20
+        "archunit/archunit": 20
     },
     "prefer-stable": false,
     "prefer-lowest": false,
