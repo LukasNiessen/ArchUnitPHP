@@ -20,8 +20,9 @@ and instantiation. The raw graph includes one additional self-edge per file.
 | Large | 500 | 1,502 | 4,502 | 3,000 |
 
 The same strict rule checks that domain files avoid infrastructure dependencies. Each size runs
-three pairs of checks. A cold check starts with a fresh project context. Its warm counterpart
-immediately reuses that context. Operating system file caches and PHP class loading may persist
+three pairs of checks. A cold check starts with a fresh project context and clears the graph cache,
+since project contexts share analyses of identical inputs. Its warm counterpart immediately reuses
+that context. Operating system file caches and PHP class loading may persist
 across pairs. Fixture generation, garbage collection and cleanup occur outside the timed interval.
 Each measurement records elapsed wall time using the monotonic clock and the maximum PHP-managed
 memory in use after resetting the peak, including the retained graph for a warm check. Debug logging

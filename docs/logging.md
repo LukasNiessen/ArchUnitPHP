@@ -32,7 +32,8 @@ extraction diagnostics and empty selections, and Error includes operation failur
 | `projection.started`, `projection.completed` | Selected graph or subject projection. |
 
 Cold checks discover, parse, resolve, project and evaluate in that order. Warm checks still verify
-the source snapshot and cache inputs, then skip the cached parsing and resolution phases. Failed
+the source snapshot and cache inputs, then skip the cached parsing and resolution phases. The first
+check of a new entry point is warm when another entry point already analyzed identical inputs. Failed
 operations emit their exception category without source text, target symbols, exception messages,
 or absolute project paths. A throwing sink produces a technical error; an existing operation
 failure remains the original error even if reporting the failure also throws. Interleaved checks

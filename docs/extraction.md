@@ -123,5 +123,8 @@ It also verifies installed package metadata, the package files that resolution r
 the results of include lookups. A change to any of these inputs rebuilds the graph. Changes outside
 the analyzed scope can invalidate an include result when they affect its lookup.
 
-Independent project contexts own independent caches. Pass `new CheckOptions(clearGraphCache: true)`
-to refresh the analysis explicitly. Failed analyses never replace successful cache entries.
+Independent project contexts in one PHP process also reuse each other's analyses when the project,
+analysis options and runtime are identical, after the same verification. Besides the analyses that
+live project contexts hold, the process keeps only the two most recently used shared analyses.
+Pass `new CheckOptions(clearGraphCache: true)` to rebuild the analysis instead of reusing one. The
+rebuilt analysis replaces the shared one. Failed analyses never replace successful cache entries.

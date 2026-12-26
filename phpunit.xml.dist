@@ -14,4 +14,7 @@
             <directory>tests/Integration</directory>
         </testsuite>
     </testsuites>
+    <extensions>
+        <bootstrap class="ArchUnitPHP\Tests\Support\IsolateSharedAnalyses"/>
+    </extensions>
 </phpunit>

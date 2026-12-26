@@ -10,7 +10,7 @@ final readonly class CachedAnalysis
     /** @param list<IncludeResolution> $includeResults */
     public function __construct(
         public ProjectAnalysis $analysis,
-        private string $key,
+        public string $key,
         private InstalledPackages $packages,
         private array $includeResults,
     ) {

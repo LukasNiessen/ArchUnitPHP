@@ -9,25 +9,75 @@ use ArchUnitPHP\Common\Error\DiagnosticCode;
 use ArchUnitPHP\Common\Error\SourceError;
 use ArchUnitPHP\Common\Extraction\AnalysisOptions;
 use ArchUnitPHP\Common\Extraction\GraphCache;
+use ArchUnitPHP\Common\Extraction\ProjectAnalysis;
 use ArchUnitPHP\Common\Extraction\ProjectAnalyzer;
 use ArchUnitPHP\Common\FluentApi\CheckOptions;
+use ArchUnitPHP\Common\Logging\LogEvent;
+use ArchUnitPHP\Tests\Integration\Common\Logging\RecordingLogger;
 use PHPUnit\Framework\TestCase;
+use WeakReference;
 
 final class GraphCacheTest extends TestCase
 {
-    public function testTheCacheBelongsToTheProjectContextAndCanBeCleared(): void
+    public function testEntryPointsShareAnalysesOfIdenticalInputsAndCanRefreshThem(): void
     {
-        $files = ArchUnit::projectFiles(dirname(__DIR__, 3) . '/Fixtures/Architecture');
+        $root = dirname(__DIR__, 3) . '/Fixtures/Architecture';
+        $files = ArchUnit::projectFiles($root);
         $first = $files->project->analyze();
         self::assertSame($first, $files->inFolder('src')->project->analyze());
 
+        // Another entry point for the same project, options and runtime reuses the analysis.
+        self::assertSame($first, ArchUnit::projectTypes($root)->project->analyze());
+        self::assertSame($first, ArchUnit::projectNamespaces($root, new AnalysisOptions())->project->analyze());
+
+        // Different analysis options never share an analysis.
+        $scoped = ArchUnit::projectFiles($root, new AnalysisOptions(sourceRoots: ['src/Api']))->project->analyze();
+        self::assertSame(['src/Api/Handler.php'], $scoped->source->paths());
+
+        // A refresh rebuilds the analysis and replaces the shared one.
         $fresh = $files->project->analyze(new CheckOptions(clearGraphCache: true));
         self::assertNotSame($first, $fresh);
         self::assertTrue($first->graph->equals($fresh->graph));
         self::assertSame($fresh, $files->project->analyze());
+        self::assertSame($fresh, ArchUnit::projectFiles($root)->project->analyze());
+    }
 
-        $separate = ArchUnit::projectFiles(dirname(__DIR__, 3) . '/Fixtures/Architecture');
-        self::assertNotSame($fresh, $separate->project->analyze());
+    public function testTheProcessRetainsOnlyTheMostRecentlyUsedAnalyses(): void
+    {
+        $root = dirname(__DIR__, 3) . '/Fixtures/Architecture';
+        $analyze = static fn (string $scope): ProjectAnalysis => ArchUnit::projectFiles(
+            $root,
+            new AnalysisOptions(sourceRoots: [$scope]),
+        )->project->analyze();
+        $oldest = WeakReference::create($analyze('src/Api'));
+        $recent = array_slice(['src/Domain', 'src/Infrastructure', 'src'], 0, GraphCache::SHARED_ENTRIES);
+        $analyses = array_map($analyze, $recent);
+        gc_collect_cycles();
+
+        self::assertNull($oldest->get());
+        foreach ($recent as $index => $scope) {
+            self::assertSame($analyses[$index], $analyze($scope));
+        }
+    }
+
+    public function testRefreshReleasesTheReplacedAnalysisBeforeRebuildingIt(): void
+    {
+        $root = dirname(__DIR__, 3) . '/Fixtures/Architecture';
+        $replaced = WeakReference::create(ArchUnit::projectFiles($root)->project->analyze());
+        self::assertSame($replaced->get(), ArchUnit::projectFiles($root)->project->analyze());
+
+        $probe = new class {
+            public ?bool $releasedBeforeParsing = null;
+        };
+        $logger = new RecordingLogger(static function (string $event) use ($replaced, $probe): void {
+            if ($event === LogEvent::ParseStarted->value) {
+                gc_collect_cycles();
+                $probe->releasedBeforeParsing = $replaced->get() === null;
+            }
+        });
+        ArchUnit::projectFiles($root)->project->analyze(new CheckOptions(logger: $logger, clearGraphCache: true));
+
+        self::assertTrue($probe->releasedBeforeParsing);
     }
 
     public function testExplicitCacheCanBeReusedAcrossScopesWithoutMixingThem(): void
@@ -71,12 +121,15 @@ final class GraphCacheTest extends TestCase
             $context = ArchUnit::projectFiles($temporary)->project;
             $first = $context->analyze();
             self::assertSame($first, $context->analyze());
+            self::assertSame($first, ArchUnit::projectTypes($temporary)->project->analyze());
 
             $client = $temporary . '/vendor/example/library/src/Client.php';
             file_put_contents($client, '<?php namespace Vendor\Library; class Renamed {}');
-            $vendorChanged = $context->analyze();
+            // A new entry point verifies the shared analysis before reusing it.
+            $vendorChanged = ArchUnit::projectNamespaces($temporary)->project->analyze();
             self::assertNotSame($first, $vendorChanged);
             self::assertFalse($first->graph->equals($vendorChanged->graph));
+            self::assertSame($vendorChanged, $context->analyze());
 
             $island = $temporary . '/src/Island.php';
             file_put_contents($island, '<?php class Invalid {');

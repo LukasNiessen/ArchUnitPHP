@@ -20,7 +20,7 @@ foreach (Fixture::SIZES as $size => $groups) {
         for ($round = 0; $round < 3; $round++) {
             $rule = ArchUnit::files($project->root)->inFolder('src/Domain')
                 ->shouldNot()->dependOnFiles()->inFolder('src/Infrastructure');
-            $samples['cold'][] = Profile::measure($rule);
+            $samples['cold'][] = Profile::measure($rule, cold: true);
             $samples['warm'][] = Profile::measure($rule);
             unset($rule);
         }

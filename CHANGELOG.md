@@ -8,6 +8,9 @@
   package's `files` entries, the files at the type's PSR-4 and PSR-0 paths, and the classmap files
   whose text declares a type with the requested short name. Results are unchanged, and a vendor file
   that no lookup needs can no longer fail the analysis.
+- Separate entry points in one process now reuse a verified analysis of identical inputs, so a suite
+  that creates one entry point per rule analyzes the project once. The process keeps the two most
+  recently used shared analyses, and `CheckOptions(clearGraphCache: true)` rebuilds the analysis.
 
 ### Fixes
 
