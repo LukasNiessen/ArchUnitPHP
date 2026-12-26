@@ -1,0 +1,8 @@
+{
+    "name": "example/stale",
+    "description": "Declares autoload folders that its distribution does not ship.",
+    "autoload": {
+        "psr-4": {"Shipped\\": "src", "Stale\\": "missing"},
+        "classmap": ["absent"]
+    }
+}

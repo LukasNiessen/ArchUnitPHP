@@ -1,0 +1,6 @@
+{
+    "name": "archunitphp-fixtures/lazy-vendor",
+    "autoload": {"psr-4": {"App\\": "src"}},
+    "require": {"example/runtime": "*"},
+    "require-dev": {"example/dev-tool": "*"}
+}

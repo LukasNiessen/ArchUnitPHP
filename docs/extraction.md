@@ -82,7 +82,14 @@ PHP runtime. The analyzer uses their metadata and never autoloads or reflects on
 Installed package evidence comes from Composer 2 `installed.json` and source files inside that
 vendor tree. A mapped namespace prefix alone never proves that an external symbol exists. The
 classifier checks actual declarations. Missing packages, generated names, and ambiguous owners
-remain unresolved. Includes of installed package files retain the package identity and file path.
+remain unresolved. An autoload folder that a package declares but does not ship declares nothing,
+as for Composer's autoloader. Includes of installed package files retain the package identity and
+file path.
+
+Package files are parsed only when a lookup needs them: the package's `files` autoload entries, the
+files at the PSR-4 or PSR-0 paths of a looked-up type, and the classmap files whose text can declare
+its short name. The answers equal those of a full parse of every package, but a cold check no longer
+parses whole vendor packages, and a file that no lookup needs cannot fail the analysis.
 
 ## Dependency graph
 
@@ -112,9 +119,12 @@ references retain their source location for audit, including through the check l
 
 Rules derived from one project selector share an analysis cache. Each check verifies the current
 source bytes and discovered paths, Composer manifest data, analysis options, and checking runtime.
-It also verifies installed package metadata, source snapshots for packages used in resolution, and
+It also verifies installed package metadata, the package files that resolution read, and
 the results of include lookups. A change to any of these inputs rebuilds the graph. Changes outside
 the analyzed scope can invalidate an include result when they affect its lookup.
 
-Independent project contexts own independent caches. Pass `new CheckOptions(clearGraphCache: true)`
-to refresh the analysis explicitly. Failed analyses never replace successful cache entries.
+Independent project contexts in one PHP process also reuse each other's analyses when the project,
+analysis options and runtime are identical, after the same verification. Besides the analyses that
+live project contexts hold, the process keeps only the two most recently used shared analyses.
+Pass `new CheckOptions(clearGraphCache: true)` to rebuild the analysis instead of reusing one. The
+rebuilt analysis replaces the shared one. Failed analyses never replace successful cache entries.

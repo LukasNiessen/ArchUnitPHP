@@ -46,11 +46,15 @@ final class Profile implements CheckLogger
         }
     }
 
-    /** @return array<string, int|float> */
-    public static function measure(Checkable $rule): array
+    /**
+     * A cold measurement rebuilds the analysis, which project contexts would otherwise share.
+     *
+     * @return array<string, int|float>
+     */
+    public static function measure(Checkable $rule, bool $cold = false): array
     {
         $logger = new self();
-        $options = new CheckOptions(logger: $logger, minimumLogLevel: LogLevel::Debug);
+        $options = new CheckOptions(logger: $logger, minimumLogLevel: LogLevel::Debug, clearGraphCache: $cold);
         gc_collect_cycles();
         memory_reset_peak_usage();
         $start = hrtime(true);

@@ -482,9 +482,10 @@ to a check to configure it.
   rejecting an otherwise inconclusive pass. `Permissive` evaluates observed dependencies only.
   Dynamic PHP, runtime aliases and framework-generated behavior have static-analysis limits.
   Syntax errors remain technical errors in every mode.
-- **Cache.** Reuse the same fluent entry point or branch builders from it to share the graph cache.
-  Source contents, Composer manifests, relevant vendor sources and ignore files are verified on
-  each check. `CheckOptions(clearGraphCache: true)` explicitly clears that context's cache.
+- **Cache.** Checks reuse the analysis of an identical project, analysis options and PHP runtime,
+  including across separate entry points in one process. Source contents, Composer manifests,
+  relevant vendor sources and ignore files are verified on each check.
+  `CheckOptions(clearGraphCache: true)` rebuilds the analysis instead of reusing one.
 - **Logging.** Supply a `CheckLogger` through `CheckOptions` for discovery, cache, parser,
   resolution and check lifecycle events. Logs are silent by default and omit raw source text.
 

@@ -1,0 +1,14 @@
+{
+    "packages": [
+        {
+            "name": "example/stale",
+            "install-path": "../example/stale",
+            "autoload": {
+                "psr-4": {"Shipped\\": "src", "Stale\\": "missing"},
+                "classmap": ["absent"]
+            }
+        }
+    ],
+    "dev": true,
+    "dev-package-names": []
+}

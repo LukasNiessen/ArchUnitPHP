@@ -13,6 +13,15 @@ use UnexpectedValueException;
 final class ProjectLocator
 {
     /**
+     * @param bool $skipMissingAutoloadPaths Skips Composer autoload paths that do not exist instead of
+     *     rejecting them, as Composer's autoloader does. Installed packages can declare folders that
+     *     their distribution does not ship. Missing explicit source roots are always rejected.
+     */
+    public function __construct(private readonly bool $skipMissingAutoloadPaths = false)
+    {
+    }
+
+    /**
      * @param list<string>|null $analysisRoots Explicit project-relative files or directories.
      * @param list<string>|null $workspaceRoots
      */
@@ -255,6 +264,10 @@ final class ProjectLocator
         }
 
         if (!file_exists($candidate)) {
+            if ($this->skipMissingAutoloadPaths && $section !== 'sourceRoots') {
+                return false;
+            }
+
             throw new MissingSourceRoot($relative, $section, $packageRoot);
         }
 

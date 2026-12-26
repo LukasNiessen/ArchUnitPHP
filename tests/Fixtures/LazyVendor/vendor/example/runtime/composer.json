@@ -1,0 +1,8 @@
+{
+    "name": "example/runtime",
+    "autoload": {
+        "psr-4": {"Runtime\\": "src"},
+        "classmap": ["legacy"],
+        "files": ["functions.php"]
+    }
+}
