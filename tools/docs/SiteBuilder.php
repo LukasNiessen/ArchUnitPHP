@@ -31,7 +31,7 @@ final readonly class SiteBuilder
         private array $releases = [],
     ) {
         foreach ([$version, ...$releases] as $label) {
-            if ($label !== 'preview' && preg_match('/\Av\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?\z/', $label) !== 1) {
+            if ($label !== 'main' && preg_match('/\Av\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?\z/', $label) !== 1) {
                 throw new RuntimeException('Invalid documentation version: ' . $label);
             }
         }
@@ -58,7 +58,7 @@ final readonly class SiteBuilder
             }
             $navigation[$page] ??= $title[1];
         }
-        if ($this->version === 'preview') {
+        if ($this->version === 'main') {
             $navigation['versions.html'] = 'Versions';
         }
 
@@ -67,8 +67,8 @@ final readonly class SiteBuilder
             $pages[$page] = $this->layout($page, $navigation, $this->markdown($path, $markdown[$path], $sources));
         }
         $pages['api.html'] = $this->layout('api.html', $navigation, $this->api());
-        if ($this->version === 'preview') {
-            $versions = '<h1>Documentation versions</h1><p>The preview follows the main branch.</p>';
+        if ($this->version === 'main') {
+            $versions = '<h1>Documentation versions</h1><p>The site root documents the main branch.</p>';
             if ($this->releases === []) {
                 $versions .= '<p>No versioned release has been published yet.</p>';
             }
@@ -245,7 +245,7 @@ final readonly class SiteBuilder
             $nav .= '<a' . ($link === $page ? ' aria-current="page"' : '') . ' href="' . self::escape($link) . '">'
                 . self::escape($label) . '</a>';
         }
-        $version = $this->version === 'preview' ? 'Development preview · main' : $this->version;
+        $version = $this->version === 'main' ? 'main branch' : $this->version;
 
         return '<!doctype html>' . "\n" . '<html lang="en"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'

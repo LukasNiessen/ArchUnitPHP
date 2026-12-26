@@ -12,22 +12,22 @@ use SplFileInfo;
 
 final class SiteBuilderTest extends TestCase
 {
-    public function testPreviewAndVersionPagesBuildDeterministicallyWithRealPublicApi(): void
+    public function testMainAndVersionPagesBuildDeterministicallyWithRealPublicApi(): void
     {
         $temporary = tempnam(sys_get_temp_dir(), 'archunitphp-site');
         self::assertIsString($temporary);
         unlink($temporary);
         mkdir($temporary);
         $root = str_replace('\\', '/', dirname(__DIR__, 3));
-        $tag = 'v0.1.0-beta.1';
+        $tag = 'v1.0.0';
         try {
             (new SiteBuilder($root, $temporary . '/versions/' . $tag, $tag))->build();
-            $preview = new SiteBuilder($root, $temporary, 'preview', [$tag]);
-            $preview->build();
+            $main = new SiteBuilder($root, $temporary, 'main', [$tag]);
+            $main->build();
             $first = $this->hashes($temporary);
-            $preview->build();
+            $main->build();
             self::assertSame($first, $this->hashes($temporary));
-            self::assertStringContainsString('Development preview', $this->read($temporary . '/index.html'));
+            self::assertStringContainsString('<span>main branch</span>', $this->read($temporary . '/index.html'));
             self::assertStringContainsString('href="files.html"', $this->read($temporary . '/index.html'));
             self::assertStringContainsString('versions/' . $tag . '/index.html', $this->read(
                 $temporary . '/versions.html',

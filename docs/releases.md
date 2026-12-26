@@ -1,12 +1,16 @@
-# Preview releases
+# Releases
 
-The first preview targets `v0.1.0-beta.1` under the MIT license. The Git tag supplies the Composer
-version. A checkout can be verified before publication using a separate consumer that installs the
-exact tag from local Git, confirms the installed commit and exercises a failing then passing rule.
+ArchUnitPHP is published on Packagist as `archunit/archunit` under the MIT license. Each release is
+an annotated `vX.Y.Z` tag, and the Git tag supplies the Composer version. Releases follow
+[Semantic Versioning](https://semver.org/): patch releases fix bugs, minor releases add
+backward-compatible features, and breaking public API changes require a major version with
+migration notes. A checkout can be verified before publication using a separate consumer that
+installs the exact tag from local Git, confirms the installed commit and exercises a failing then
+passing rule.
 
 ## Supported environments
 
-| Component | Preview policy |
+| Component | Supported |
 | --- | --- |
 | PHP runtime | 8.3, 8.4, 8.5, 8.6 |
 | CI platforms | Ubuntu 24.04 and Windows Server 2025, x64 |
@@ -28,16 +32,16 @@ Record the commit SHA. Check the version and release notes against the proposed 
 the working tree is clean. For a rehearsal use an isolated clone and keep the tag local.
 
 ```bash
-git tag -a v0.1.0-beta.1 -m "ArchUnitPHP 0.1.0-beta.1"
-git checkout --detach v0.1.0-beta.1
+git tag -a v1.0.0 -m "ArchUnitPHP 1.0.0"
+git checkout --detach v1.0.0
 git rev-parse HEAD
 composer install --prefer-dist --no-plugins --no-scripts --no-interaction
 composer check-platform-reqs
 composer check
-php tools/docs/build.php build/site v0.1.0-beta.1
+php tools/docs/build.php build/site v1.0.0
 composer benchmark:check
 pwsh -File tests/Integration/package-smoke.ps1 -WithPest
-pwsh -File tests/Integration/release-smoke.ps1 -Tag v0.1.0-beta.1
+pwsh -File tests/Integration/release-smoke.ps1 -Tag v1.0.0
 ```
 
 The archive smoke test installs locked standalone and Pest consumers. The release smoke test uses
@@ -51,19 +55,20 @@ dependency evidence without using a path repository or the development checkout'
    repository. Confirm its target SHA matches the reviewed main commit. A tag push triggers the
    full CI matrix, including the exact-version consumer check and versioned documentation.
 2. Require every tagged job to pass. Inspect JUnit, performance and documentation artifacts.
-   Create a [GitHub prerelease](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
-   from the existing tag using the changelog entry and the supported environments above.
-3. For initial publication, the vendor owner submits the canonical repository to
-   [Packagist](https://packagist.org/about) and enables updates. For subsequent versions verify
-   the existing package has synchronized. Confirm the package name, tag and source SHA.
+   Create a [GitHub release](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)
+   from the existing tag, not marked as a pre-release, using the changelog entry and the supported
+   environments above.
+3. Verify that [Packagist](https://packagist.org/packages/archunit/archunit) has synchronized the
+   tag. If the GitHub hook has not run, a maintainer uses **Update** on the package page. Confirm
+   the package name, tag and source SHA.
 4. In a clean checkout of the tag, repeat dependency resolution against Packagist. The following
    command omits the local Git repository and checks the published source reference.
 
 ```bash
-pwsh -File tests/Integration/release-smoke.ps1 -Tag v0.1.0-beta.1 -FromPackagist
+pwsh -File tests/Integration/release-smoke.ps1 -Tag v1.0.0 -FromPackagist
 ```
 
-5. Run the [documentation workflow](documentation.md) on main. Verify the preview and versioned
+5. Run the [documentation workflow](documentation.md) on main. Verify the main and versioned
    pages, including the API reference and installation command. Record links to the release, package
    and tagged checks in the release notes.
 
@@ -72,7 +77,6 @@ pwsh -File tests/Integration/release-smoke.ps1 -Tag v0.1.0-beta.1 -FromPackagist
 Before publication, stop at the first failing gate and correct the candidate. Keep every pushed
 tag immutable. For a published regression, mark the affected version in the release notes and
 changelog, document the affected features, and recommend restoring the last known-good consumer
-lockfile with `composer install`. For the first preview, consumers can restore their pre-install
-manifest and lockfile. Prepare a new prerelease with the fix, repeat all checks and verify the
-replacement through Packagist. For a site regression, revert the documentation change through
+lockfile with `composer install`. Prepare a patch release with the fix, repeat all checks and verify
+the replacement through Packagist. For a site regression, revert the documentation change through
 review and redeploy from main. Preserve the failing run and its diagnostic artifacts for comparison.
