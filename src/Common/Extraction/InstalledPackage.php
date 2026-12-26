@@ -4,19 +4,12 @@ declare(strict_types=1);
 
 namespace ArchUnitPHP\Common\Extraction;
 
-use ArchUnitPHP\Common\Error\TechnicalError;
 use ArchUnitPHP\Common\Source\AutoloadPaths;
-use ArchUnitPHP\Common\Source\ProjectLocator;
-use ArchUnitPHP\Common\Source\SourceSnapshot;
 
 /** @internal */
 final class InstalledPackage
 {
-    private ?ComposerAutoloadIndex $index = null;
-    private ?string $fingerprint = null;
-
-    /** @var array<string, true> */
-    private array $fileSymbols = [];
+    private ?PackageDeclarations $declarations = null;
 
     public function __construct(
         public readonly string $name,
@@ -32,25 +25,14 @@ final class InstalledPackage
             return false;
         }
 
-        $index = $this->index ??= $this->analyze($extractor);
+        $this->declarations ??= PackageDeclarations::locate($this->absolute, $extractor);
 
-        return isset($this->fileSymbols[$kind->key($name)])
-            || ($kind === SymbolKind::Type && $index->lookup($name)->status === AutoloadStatus::Found);
+        return $this->declarations->declares($kind, $name);
     }
 
     public function isFresh(): bool
     {
-        if ($this->fingerprint === null) {
-            return true;
-        }
-
-        try {
-            $project = (new ProjectLocator())->locate($this->absolute, includeDev: false, honorArchIgnore: false);
-
-            return SourceSnapshot::capture($project)->fingerprint === $this->fingerprint;
-        } catch (TechnicalError) {
-            return false;
-        }
+        return $this->declarations?->isFresh() ?? true;
     }
 
     private function mayLoad(SymbolKind $kind, string $name): bool
@@ -76,29 +58,5 @@ final class InstalledPackage
         }
 
         return false;
-    }
-
-    private function analyze(AstExtractor $extractor): ComposerAutoloadIndex
-    {
-        $project = (new ProjectLocator())->locate($this->absolute, includeDev: false, honorArchIgnore: false);
-        $snapshot = SourceSnapshot::capture($project);
-        $facts = [];
-        foreach ($snapshot->contents as $path => $source) {
-            $facts[$path] = $extractor->extract($path, $source);
-        }
-
-        $index = new ComposerAutoloadIndex($project->manifest, $facts, includeDev: false);
-        foreach ($index->files as $path) {
-            foreach ($facts[$path]->declarations ?? [] as $declaration) {
-                $kind = $declaration->kind->symbolKind();
-                if ($kind !== null) {
-                    $this->fileSymbols[$kind->key($declaration->name)] = true;
-                }
-            }
-        }
-
-        $this->fingerprint = $snapshot->fingerprint;
-
-        return $index;
     }
 }

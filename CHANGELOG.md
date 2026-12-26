@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Performance
+
+- Installed packages are no longer parsed whole to resolve a symbol. A lookup parses only the
+  package's `files` entries, the files at the type's PSR-4 and PSR-0 paths, and the classmap files
+  whose text declares a type with the requested short name. Results are unchanged, and a vendor file
+  that no lookup needs can no longer fail the analysis.
+
 ## 0.1.0-beta.1
 
 First preview of ArchUnitPHP for PHP 8.3–8.6. Composer coordinates are

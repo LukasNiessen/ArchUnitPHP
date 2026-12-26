@@ -9,6 +9,7 @@ use ArchUnitPHP\Common\Matching\Matcher;
 use ArchUnitPHP\Common\Source\AutoloadPaths;
 use ArchUnitPHP\Common\Source\ComposerManifest;
 use ArchUnitPHP\Common\Source\ComposerPath;
+use Closure;
 
 /** @internal */
 final class ComposerAutoloadIndex
@@ -31,6 +32,21 @@ final class ComposerAutoloadIndex
     /** @var array<string, list<string>> */
     private array $foldedPaths = [];
     private readonly string $rootPrefix;
+
+    /** @var list<Matcher> */
+    private readonly array $classmapRoots;
+
+    /** @var list<Matcher> */
+    private readonly array $excludedRoots;
+
+    /** @var (Closure(string): list<SymbolDeclaration>)|null Reads one path's declarations when a lookup needs them. */
+    private ?Closure $declarations = null;
+
+    /** @var (Closure(string): list<string>)|null Lists every classmap path that may declare a short type name. */
+    private ?Closure $candidates = null;
+
+    /** @var array<string, true> Folded type names whose classmap entries are complete. */
+    private array $indexedNames = [];
 
     /** @param array<string, FileFacts> $factsByFile */
     public function __construct(
@@ -60,30 +76,60 @@ final class ComposerAutoloadIndex
         }
 
         $this->files = array_values(array_unique($files));
-        $this->index($factsByFile, $classmap, $excluded);
+        $this->classmapRoots = $classmap;
+        $this->excludedRoots = $excluded;
+        $this->index($factsByFile);
+    }
+
+    /**
+     * Indexes production autoloading over discovered paths without their facts. Lookups read only the
+     * declarations they consult: the files at PSR candidate paths, and the classmap paths that
+     * `$candidates` returns for a short type name. `$candidates` must return every classmap path
+     * that can declare that name. Extra paths are harmless; a missing path would change results.
+     *
+     * @param list<string> $paths
+     * @param Closure(string): list<SymbolDeclaration> $declarations
+     * @param Closure(string): list<string> $candidates Receives a lowercase short type name.
+     */
+    public static function onDemand(
+        ComposerManifest $manifest,
+        array $paths,
+        Closure $declarations,
+        Closure $candidates,
+    ): self {
+        $index = new self($manifest, [], includeDev: false);
+        foreach ($paths as $path) {
+            $index->foldedPaths[strtolower($path)][] = $path;
+        }
+        $index->declarations = $declarations;
+        $index->candidates = $candidates;
+
+        return $index;
     }
 
     public function lookup(string $className): AutoloadLookup
     {
         $name = ltrim($className, '\\');
         $folded = strtolower($name);
-        if (isset($this->classmap[$folded])) {
-            return $this->classmapLookup($name, $this->classmap[$folded]);
+        $classmap = $this->classmapEntries($folded);
+        if ($classmap !== []) {
+            return $this->classmapLookup($name, $classmap);
         }
 
         return $this->psrLookup($name, $folded);
     }
 
-    /**
-     * @param array<string, FileFacts> $factsByFile
-     * @param list<Matcher> $classmap
-     * @param list<Matcher> $excluded
-     */
-    private function index(array $factsByFile, array $classmap, array $excluded): void
+    public function isClassmapped(string $path): bool
+    {
+        return $this->matches($this->classmapRoots, $path) && !$this->matches($this->excludedRoots, $path);
+    }
+
+    /** @param array<string, FileFacts> $factsByFile */
+    private function index(array $factsByFile): void
     {
         foreach ($factsByFile as $path => $facts) {
             $this->foldedPaths[strtolower($path)][] = $path;
-            $mapped = $this->matches($classmap, $path) && !$this->matches($excluded, $path);
+            $mapped = $this->isClassmapped($path);
 
             foreach ($facts->declarations as $declaration) {
                 if (!$declaration->kind->isType()) {
@@ -97,6 +143,40 @@ final class ComposerAutoloadIndex
                 }
             }
         }
+    }
+
+    /** @return array<string, list<string>> Folded type name to declared spellings. */
+    private function types(string $path): array
+    {
+        if ($this->declarations !== null && !array_key_exists($path, $this->typesByFile)) {
+            $types = [];
+            foreach (($this->declarations)($path) as $declaration) {
+                if ($declaration->kind->isType()) {
+                    $types[strtolower($declaration->name)][] = $declaration->name;
+                }
+            }
+            $this->typesByFile[$path] = $types;
+        }
+
+        return $this->typesByFile[$path] ?? [];
+    }
+
+    /** @return array<string, list<string>> Classmap path to declared spellings of one folded type name. */
+    private function classmapEntries(string $folded): array
+    {
+        if ($this->candidates !== null && !isset($this->indexedNames[$folded])) {
+            $this->indexedNames[$folded] = true;
+            $separator = strrpos($folded, '\\');
+            $short = $separator === false ? $folded : substr($folded, $separator + 1);
+            foreach (($this->candidates)($short) as $path) {
+                $spellings = $this->isClassmapped($path) ? $this->types($path)[$folded] ?? [] : [];
+                if ($spellings !== []) {
+                    $this->classmap[$folded][$path] = $spellings;
+                }
+            }
+        }
+
+        return $this->classmap[$folded] ?? [];
     }
 
     /** @param list<Matcher> $matchers */
@@ -151,7 +231,7 @@ final class ComposerAutoloadIndex
                         $path = ($root === '' ? '' : $root . '/') . $suffix . '.php';
                         $expected[] = $path;
                         foreach ($this->foldedPaths[strtolower($path)] ?? [] as $actual) {
-                            $types = $this->typesByFile[$actual][$folded] ?? [];
+                            $types = $this->types($actual)[$folded] ?? [];
                             if ($types === []) {
                                 continue;
                             }

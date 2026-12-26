@@ -45,4 +45,53 @@ final class ComposerAutoloadIndexTest extends TestCase
         $production = new ComposerAutoloadIndex($project->manifest, $facts, includeDev: false);
         self::assertSame(AutoloadStatus::Unconfigured, $production->lookup('Fixture\\Spec\\Support')->status);
     }
+
+    public function testOnDemandIndexAnswersLikeTheFullIndexAndReadsOnlyConsultedPaths(): void
+    {
+        $root = dirname(__DIR__, 3) . '/Fixtures/Autoload';
+        $project = (new ProjectLocator())->locate($root, includeDev: false);
+        $extractor = new AstExtractor();
+        $facts = [];
+        foreach ($project->paths() as $path) {
+            $facts[$path] = $extractor->extract($path, $project->read($path));
+        }
+        $full = new ComposerAutoloadIndex($project->manifest, $facts, includeDev: false);
+
+        $names = ['Fixture\\Psr\\Absent', 'Classmap\\Shadow', 'Fixture\\Spec\\Support', 'Unknown\\Type'];
+        $names[] = '\\Legacy\\Worker';
+        foreach ($facts as $file) {
+            foreach ($file->declarations as $declaration) {
+                if ($declaration->kind->isType()) {
+                    $name = $declaration->name;
+                    array_push($names, $name, strtolower($name), strtoupper($name));
+                }
+            }
+        }
+
+        $read = [];
+        $index = ComposerAutoloadIndex::onDemand(
+            $project->manifest,
+            $project->paths(),
+            static function (string $path) use ($facts, &$read): array {
+                $read[] = $path;
+
+                return $facts[$path]->declarations;
+            },
+            // Every classmap file in this fixture declares the type that its file name spells.
+            static fn (string $name): array => array_values(array_filter(
+                $project->paths(),
+                static fn (string $path): bool => strtolower(pathinfo($path, PATHINFO_FILENAME)) === $name,
+            )),
+        );
+
+        self::assertSame(AutoloadStatus::Found, $index->lookup('Fixture\\Psr\\Correct')->status);
+        self::assertSame(['primary/Correct.php'], $read);
+        foreach (array_unique($names) as $name) {
+            $expected = $full->lookup($name);
+            $actual = $index->lookup($name);
+            self::assertSame([$expected->status, $expected->paths], [$actual->status, $actual->paths], $name);
+        }
+        self::assertNotContains('bootstrap.php', $read);
+        self::assertSame($full->files, $index->files);
+    }
 }

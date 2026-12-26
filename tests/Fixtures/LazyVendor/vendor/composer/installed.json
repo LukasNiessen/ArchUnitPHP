@@ -1,0 +1,20 @@
+{
+    "packages": [
+        {
+            "name": "example/runtime",
+            "install-path": "../example/runtime",
+            "autoload": {
+                "psr-4": {"Runtime\\": "src"},
+                "classmap": ["legacy"],
+                "files": ["functions.php"]
+            }
+        },
+        {
+            "name": "example/dev-tool",
+            "install-path": "../example/dev-tool",
+            "autoload": {"classmap": ["lib"]}
+        }
+    ],
+    "dev": true,
+    "dev-package-names": ["example/dev-tool"]
+}

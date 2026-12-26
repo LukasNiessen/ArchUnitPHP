@@ -84,6 +84,11 @@ vendor tree. A mapped namespace prefix alone never proves that an external symbo
 classifier checks actual declarations. Missing packages, generated names, and ambiguous owners
 remain unresolved. Includes of installed package files retain the package identity and file path.
 
+Package files are parsed only when a lookup needs them: the package's `files` autoload entries, the
+files at the PSR-4 or PSR-0 paths of a looked-up type, and the classmap files whose text can declare
+its short name. The answers equal those of a full parse of every package, but a cold check no longer
+parses whole vendor packages, and a file that no lookup needs cannot fail the analysis.
+
 ## Dependency graph
 
 The graph includes a self-edge for every analyzed file, including files with no dependencies.
@@ -112,7 +117,7 @@ references retain their source location for audit, including through the check l
 
 Rules derived from one project selector share an analysis cache. Each check verifies the current
 source bytes and discovered paths, Composer manifest data, analysis options, and checking runtime.
-It also verifies installed package metadata, source snapshots for packages used in resolution, and
+It also verifies installed package metadata, the package files that resolution read, and
 the results of include lookups. A change to any of these inputs rebuilds the graph. Changes outside
 the analyzed scope can invalidate an include result when they affect its lookup.
 
