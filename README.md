@@ -1,6 +1,10 @@
 # ArchUnitPHP - Architecture Testing
 
 <div align="center">
+  <img align="center" src="https://raw.githubusercontent.com/dragonsec-ai/ArchUnitPHP/main/assets/logo-rounded.png" width="150" height="150" alt="ArchUnitPHP Logo">
+
+<!-- spacer -->
+<p></p>
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT) [![Build & tests](https://img.shields.io/github/actions/workflow/status/dragonsec-ai/ArchUnitPHP/ci.yml?branch=main&label=build%20%26%20tests)](https://github.com/dragonsec-ai/ArchUnitPHP/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/archunit/archunit?include_prereleases)](https://packagist.org/packages/archunit/archunit)
 
