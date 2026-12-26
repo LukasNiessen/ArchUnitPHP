@@ -187,7 +187,10 @@ meaning. Framework magic or unresolved dynamic references must not silently beco
 - Static-analysis and style tools, their levels, and the PHP version matrix are pinned in the
   foundation issue and enforced in CI. Do not weaken them per-file to make a change pass.
 - No global container, hidden singleton cache, application bootstrap, or process-wide error handler.
-  Caches are explicit, keyed by all analysis inputs, and clearable.
+  Caches are explicit, keyed by all analysis inputs, and clearable. The one sanctioned process-wide
+  state is `GraphCache`'s shared store: at most two analyses, every reuse re-verified against the
+  files the analysis read, rebuilt by `clearGraphCache: true`, and reset between tests with
+  `GraphCache::clearShared()`. Do not add other process-wide caches.
 
 ## Quality bar
 
